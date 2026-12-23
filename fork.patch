@@ -1802,7 +1802,7 @@ index c6c5d76..11d1e65 100644
      DisposableEffect(Unit) {
          onDispose {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
-index 9116b85..e258a03 100644
+index 9116b85..4901fa9 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandCompactSizeAndPositionRoute(
@@ -1814,6 +1814,42 @@ index 9116b85..e258a03 100644
  
      DisposableEffect(Unit) {
          onDispose {
+@@ -126,7 +126,7 @@ fun IslandCompactSizeAndPositionScreen(
+                 verticalArrangement = Arrangement.spacedBy(16.dp)
+             ) {
+                 StyledSlider(
+-                    label = stringResource(R.string.horizontal_offset) + if (debugMode) " (${islandSettings.offsetX})" else "",
++                    label = stringResource(R.string.horizontal_offset) + " (${islandSettings.offsetX.toInt()})",
+                     value = islandSettings.offsetX,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -141,7 +141,7 @@ fun IslandCompactSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.vertical_offset) + if (debugMode) " (${islandSettings.offsetY})" else "",
++                    label = stringResource(R.string.vertical_offset) + " (${islandSettings.offsetY.toInt()})",
+                     value = islandSettings.offsetY,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -156,7 +156,7 @@ fun IslandCompactSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.height) + if (debugMode) " (${islandSettings.compactHeight})" else "",
++                    label = stringResource(R.string.height) + " (${islandSettings.compactHeight.toInt()})",
+                     value = islandSettings.compactHeight,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -170,7 +170,7 @@ fun IslandCompactSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.width) + if (debugMode) " (${islandSettings.compactWidth})" else "",
++                    label = stringResource(R.string.width) + " (${islandSettings.compactWidth.toInt()})",
+                     value = islandSettings.compactWidth,
+                     onValueChange = {
+                         updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 index d78be15..b02617c 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
@@ -1828,7 +1864,7 @@ index d78be15..b02617c 100644
      DisposableEffect(Unit) {
          onDispose {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..a757aca 100644
+index 0310ee8..1faaff6 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
@@ -1840,6 +1876,42 @@ index 0310ee8..a757aca 100644
  
      DisposableEffect(Unit) {
          onDispose {
+@@ -125,7 +125,7 @@ fun IslandExpandedSizeAndPositionScreen(
+                 verticalArrangement = Arrangement.spacedBy(16.dp)
+             ) {
+                 StyledSlider(
+-                    label = stringResource(R.string.horizontal_offset) + if (debugMode) " (${islandSettings.offsetX})" else "",
++                    label = stringResource(R.string.horizontal_offset) + " (${islandSettings.offsetX.toInt()})",
+                     value = islandSettings.offsetX,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -140,7 +140,7 @@ fun IslandExpandedSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.vertical_offset) + if (debugMode) " (${islandSettings.offsetY})" else "",
++                    label = stringResource(R.string.vertical_offset) + " (${islandSettings.offsetY.toInt()})",
+                     value = islandSettings.offsetY,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -155,7 +155,7 @@ fun IslandExpandedSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.height) + if (debugMode) " (${islandSettings.expandedHeight})" else "",
++                    label = stringResource(R.string.height) + " (${islandSettings.expandedHeight.toInt()})",
+                     value = islandSettings.expandedHeight,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -169,7 +169,7 @@ fun IslandExpandedSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.width) + if (debugMode) " (${islandSettings.expandedWidth})" else "",
++                    label = stringResource(R.string.width) + " (${islandSettings.expandedWidth.toInt()})",
+                     value = islandSettings.expandedWidth,
+                     onValueChange = {
+                         updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
 index 4ea3d6a..99dc217 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
@@ -4361,7 +4433,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..fd46876 100644
+index f068de3..050a5d2 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4369,4 +4441,4 @@ index f068de3..fd46876 100644
  patch=0
  stage=alpha
 -build=4
-+build=8
++build=9
