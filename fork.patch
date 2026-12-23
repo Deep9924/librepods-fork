@@ -76,6 +76,30 @@ index e8c64a8..3544d73 100644
      }
  
      override fun restorePurchases() {
+diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
+index 7b7010b..772cd88 100644
+--- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
++++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
+@@ -9,8 +9,8 @@ data class IslandSettings(
+ 
+     val showListeningModeControl: Boolean = false,
+ 
+-    val expandedHeight: Float = 300f,
+-    val expandedWidth: Float = 800f,
++    val expandedHeight: Float = 260f,
++    val expandedWidth: Float = 700f,
+     val expandedBorderRadius: Float = 85f,
+     val expandedBorderWidth: Float = 0f,
+     val expandedBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
+@@ -26,7 +26,7 @@ data class IslandSettings(
+     val compactBorderRadius: Float = 100f,
+     val compactBorderWidth: Float = 1f,
+     val compactBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
+-    val compactBackgroundAlpha: Float = 1f,
++    val compactBackgroundAlpha: Float = 0.95f,
+     val compactUseMonochrome: Boolean = false,
+     val compactOpenAppOnTap: Boolean = true,
+     val compactBatteryStyle: OverlayBatteryStyle = OverlayBatteryStyle.CIRCLE,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/LibrePodsIntents.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/LibrePodsIntents.kt
 index f98a06f..49cf237 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/LibrePodsIntents.kt
@@ -3185,8 +3209,33 @@ index 44b7d84..befac98 100644
 +        handler.post(runnable)
      }
  }
+diff --git a/android/app/src/main/res/drawable/bg_widget.xml b/android/app/src/main/res/drawable/bg_widget.xml
+index b9414e0..5af281d 100644
+--- a/android/app/src/main/res/drawable/bg_widget.xml
++++ b/android/app/src/main/res/drawable/bg_widget.xml
+@@ -2,7 +2,7 @@
+     <item>
+         <shape android:shape="rectangle">
+             <padding android:bottom="0dp" android:left="0dp" android:right="0dp" android:top="0dp" />
+-            <solid android:color="#222222" />
++            <solid android:color="#D9222222" />
+             <corners android:radius="32dp" />
+         </shape>
+     </item>
+diff --git a/android/app/src/main/res/drawable/circular_progress_bar.xml b/android/app/src/main/res/drawable/circular_progress_bar.xml
+index c598e4d..83c5e10 100644
+--- a/android/app/src/main/res/drawable/circular_progress_bar.xml
++++ b/android/app/src/main/res/drawable/circular_progress_bar.xml
+@@ -8,6 +8,6 @@
+         android:thickness="6dp"
+         android:useLevel="true">
+         <solid android:color="#00D85B" />
+-        <corners android:radius="10dp" />
++        <corners android:radius="3dp" />
+     </shape>
+ </rotate>
 diff --git a/android/app/src/main/res/layout/battery_widget.xml b/android/app/src/main/res/layout/battery_widget.xml
-index 556d1a3..4fe4c68 100644
+index 556d1a3..ae8e2a3 100644
 --- a/android/app/src/main/res/layout/battery_widget.xml
 +++ b/android/app/src/main/res/layout/battery_widget.xml
 @@ -4,7 +4,7 @@
@@ -3194,7 +3243,7 @@ index 556d1a3..4fe4c68 100644
      android:layout_height="wrap_content"
      android:layout_margin="0dp"
 -    android:padding="0dp"
-+    android:padding="4dp"
++    android:padding="2dp"
      android:id="@+id/battery_widget"
      android:theme="@style/Theme.LibrePods.AppWidgetContainer"
      android:background="@drawable/bg_widget">
@@ -3204,11 +3253,11 @@ index 556d1a3..4fe4c68 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="44dp"
-+                android:layout_height="44dp"
++                android:layout_width="58dp"
++                android:layout_height="58dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
-+                android:padding="3dp"
++                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/phone_battery_progress_background"
@@ -3218,8 +3267,8 @@ index 556d1a3..4fe4c68 100644
                      android:id="@+id/phone_charging_icon"
 -                    android:layout_width="20dp"
 -                    android:layout_height="20dp"
-+                    android:layout_width="12dp"
-+                    android:layout_height="12dp"
++                    android:layout_width="16dp"
++                    android:layout_height="16dp"
                      android:layout_gravity="top|center_horizontal"
                      android:importantForAccessibility="no"
                      android:src="@drawable/ic_power"
@@ -3229,8 +3278,8 @@ index 556d1a3..4fe4c68 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="18dp"
-+                    android:layout_height="18dp"
++                    android:layout_width="24dp"
++                    android:layout_height="24dp"
                      android:src="@drawable/ic_smartphone"
                      android:tint="@color/white"
                      android:layout_gravity="center"
@@ -3239,7 +3288,7 @@ index 556d1a3..4fe4c68 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="13sp"
++                android:textSize="17sp"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
                  android:gravity="center"
@@ -3249,11 +3298,11 @@ index 556d1a3..4fe4c68 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="44dp"
-+                android:layout_height="44dp"
++                android:layout_width="58dp"
++                android:layout_height="58dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
-+                android:padding="3dp"
++                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/left_battery_progress_background"
@@ -3263,8 +3312,8 @@ index 556d1a3..4fe4c68 100644
                      android:id="@+id/left_charging_icon"
 -                    android:layout_width="20dp"
 -                    android:layout_height="20dp"
-+                    android:layout_width="12dp"
-+                    android:layout_height="12dp"
++                    android:layout_width="16dp"
++                    android:layout_height="16dp"
                      android:layout_gravity="top|center_horizontal"
                      android:importantForAccessibility="no"
                      android:src="@drawable/ic_power"
@@ -3274,8 +3323,8 @@ index 556d1a3..4fe4c68 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="18dp"
-+                    android:layout_height="18dp"
++                    android:layout_width="24dp"
++                    android:layout_height="24dp"
                      android:src="@drawable/airpods_pro_left_notification"
                      android:tint="@color/white"
                      android:layout_gravity="center"
@@ -3284,7 +3333,7 @@ index 556d1a3..4fe4c68 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="13sp"
++                android:textSize="17sp"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
                  android:gravity="center"
@@ -3294,11 +3343,11 @@ index 556d1a3..4fe4c68 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="44dp"
-+                android:layout_height="44dp"
++                android:layout_width="58dp"
++                android:layout_height="58dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
-+                android:padding="3dp"
++                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/right_battery_progress_background"
@@ -3308,8 +3357,8 @@ index 556d1a3..4fe4c68 100644
                      android:id="@+id/right_charging_icon"
 -                    android:layout_width="20dp"
 -                    android:layout_height="20dp"
-+                    android:layout_width="12dp"
-+                    android:layout_height="12dp"
++                    android:layout_width="16dp"
++                    android:layout_height="16dp"
                      android:layout_gravity="top|center_horizontal"
                      android:importantForAccessibility="no"
                      android:src="@drawable/ic_power"
@@ -3319,8 +3368,8 @@ index 556d1a3..4fe4c68 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="18dp"
-+                    android:layout_height="18dp"
++                    android:layout_width="24dp"
++                    android:layout_height="24dp"
                      android:importantForAccessibility="no"
                      android:src="@drawable/airpods_pro_right_notification"
                      android:tint="@color/white"
@@ -3329,7 +3378,7 @@ index 556d1a3..4fe4c68 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="13sp"
++                android:textSize="17sp"
                  android:textFontWeight="300"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
@@ -3339,11 +3388,11 @@ index 556d1a3..4fe4c68 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="44dp"
-+                android:layout_height="44dp"
++                android:layout_width="58dp"
++                android:layout_height="58dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
-+                android:padding="3dp"
++                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/case_battery_progress_background"
@@ -3353,8 +3402,8 @@ index 556d1a3..4fe4c68 100644
                      android:id="@+id/case_charging_icon"
 -                    android:layout_width="20dp"
 -                    android:layout_height="20dp"
-+                    android:layout_width="12dp"
-+                    android:layout_height="12dp"
++                    android:layout_width="16dp"
++                    android:layout_height="16dp"
                      android:importantForAccessibility="no"
                      android:layout_gravity="top|center_horizontal"
                      android:src="@drawable/ic_power"
@@ -3364,8 +3413,8 @@ index 556d1a3..4fe4c68 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="18dp"
-+                    android:layout_height="18dp"
++                    android:layout_width="24dp"
++                    android:layout_height="24dp"
                      android:importantForAccessibility="no"
                      android:src="@drawable/airpods_pro_case_notification"
                      android:tint="@color/white"
@@ -3374,12 +3423,12 @@ index 556d1a3..4fe4c68 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="13sp"
++                android:textSize="17sp"
                  android:textColor="@color/white"
                  android:gravity="center"
                  android:fontFamily="@font/inter"
 diff --git a/android/app/src/main/res/layout/listening_mode_widget.xml b/android/app/src/main/res/layout/listening_mode_widget.xml
-index cc420c2..3096d6e 100644
+index cc420c2..efbd6a0 100644
 --- a/android/app/src/main/res/layout/listening_mode_widget.xml
 +++ b/android/app/src/main/res/layout/listening_mode_widget.xml
 @@ -18,8 +18,8 @@
@@ -3399,20 +3448,12 @@ index cc420c2..3096d6e 100644
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="28dp"
-+                android:layout_height="28dp"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
                  android:src="@drawable/ic_noise_cancellation"
                  android:tint="@color/white" />
  
-@@ -42,14 +42,14 @@
-                 android:shadowRadius="12"
-                 android:text="@string/off"
-                 android:textColor="@color/white"
--                android:textSize="12sp" />
-+                android:textSize="10sp" />
-         </LinearLayout>
- 
-         <LinearLayout
+@@ -49,7 +49,7 @@
              android:id="@+id/widget_transparency_button"
              android:layout_width="0dp"
              android:layout_height="match_parent"
@@ -3427,19 +3468,10 @@ index cc420c2..3096d6e 100644
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="28dp"
-+                android:layout_height="28dp"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
                  android:src="@drawable/ic_transparency"
                  android:tint="@color/white" />
- 
-@@ -72,7 +72,7 @@
-                 android:shadowRadius="12"
-                 android:text="@string/transparency"
-                 android:textColor="@color/white"
--                android:textSize="12sp"
-+                android:textSize="10sp"
-                 tools:ignore="NestedWeights" />
-         </LinearLayout>
  
 @@ -80,7 +80,7 @@
              android:id="@+id/widget_adaptive_button"
@@ -3450,29 +3482,17 @@ index cc420c2..3096d6e 100644
              android:layout_marginStart="2dp"
              android:layout_marginEnd="2dp"
              android:layout_weight="1"
-@@ -90,10 +90,10 @@
+@@ -90,8 +90,8 @@
              android:orientation="vertical">
  
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="28dp"
-+                android:layout_height="28dp"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
                  android:src="@drawable/ic_adaptive"
--                android:textSize="12sp"
-+                android:textSize="10sp"
+                 android:textSize="12sp"
                  android:tint="@color/white" />
- 
-             <TextView
-@@ -105,7 +105,7 @@
-                 android:shadowRadius="12"
-                 android:text="@string/adaptive"
-                 android:textColor="@color/white"
--                android:textSize="12sp"
-+                android:textSize="10sp"
-                 tools:ignore="NestedWeights" />
-         </LinearLayout>
- 
 @@ -113,9 +113,9 @@
              android:id="@+id/widget_anc_button"
              android:layout_width="0dp"
@@ -3491,20 +3511,11 @@ index cc420c2..3096d6e 100644
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="28dp"
-+                android:layout_height="28dp"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
                  android:src="@drawable/ic_noise_cancellation"
                  android:tint="@color/white" />
  
-@@ -137,7 +137,7 @@
-                 android:shadowRadius="12"
-                 android:text="@string/noise_cancellation"
-                 android:textColor="@color/white"
--                android:textSize="12sp"
-+                android:textSize="10sp"
-                 tools:ignore="NestedWeights" />
-         </LinearLayout>
-     </LinearLayout>
 diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
 index 4498a4f..ada1951 100644
 --- a/android/app/src/main/res/values/strings.xml
@@ -4002,7 +4013,7 @@ index 934ec04..d6414e4 100644
                  offset += 4
                  if (offset + keyLength > payload.size) {
 diff --git a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/bluetooth/ble/BLEManager.kt b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/bluetooth/ble/BLEManager.kt
-index f30aa21..e8c649f 100644
+index f30aa21..cd62d6e 100644
 --- a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/bluetooth/ble/BLEManager.kt
 +++ b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/bluetooth/ble/BLEManager.kt
 @@ -51,6 +51,11 @@ class BLEManager(
@@ -4197,6 +4208,15 @@ index f30aa21..e8c649f 100644
  
          val paired = data[2].toInt() == 1
          val modelId = ((data[3].toInt() and 0xFF) shl 8) or (data[4].toInt() and 0xFF)
+@@ -296,7 +349,7 @@ class BLEManager(
+                 BatteryComponent.RIGHT to rightByteIndex
+             )) {
+                 val raw = plaintext[index].toInt() and 0xFF
+-                if (raw == 0xFF) continue
++                if (raw == 0xFF || (raw and 0x7F) > 100) continue
+                 val charging = raw and 0x80 != 0
+                 add(
+                     Battery(
 @@ -319,12 +372,17 @@ class BLEManager(
              val previousState = device.state.value
  
@@ -4241,6 +4261,15 @@ index f30aa21..e8c649f 100644
  
                      val batteries = buildSet {
                          for ((component, index) in listOf(
+@@ -454,7 +519,7 @@ class BLEManager(
+                             BatteryComponent.RIGHT to 5
+                         )) {
+                             val raw = plaintext[index].toInt() and 0xFF
+-                            if (raw == 0xFF) continue
++                            if (raw == 0xFF || (raw and 0x7F) > 100) continue
+                             val charging = raw and 0x80 != 0
+                             add(
+                                 Battery(
 @@ -473,7 +538,11 @@ class BLEManager(
                          val previousState = device.state.value
  
@@ -4316,7 +4345,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..33e54f6 100644
+index f068de3..d15d31f 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4324,4 +4353,4 @@ index f068de3..33e54f6 100644
  patch=0
  stage=alpha
 -build=4
-+build=5
++build=6
