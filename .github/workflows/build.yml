@@ -1,0 +1,31 @@
+name: Build LibrePods Fork
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone upstream rewrite and apply fork patch
+        run: |
+          git clone --branch android/rewrite https://github.com/librepods-org/librepods.git upstream
+          cd upstream
+          git checkout 62216190dcccfea976b1014b362d89d24667c5c1
+          git apply ../fork.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;30.0.14904198"
+      - name: Build unsigned release APK
+        working-directory: upstream/android
+        run: ./gradlew :app:assembleFossRelease --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: librepods-fork-unsigned
+          path: upstream/android/app/build/outputs/apk/foss/release/*.apk
