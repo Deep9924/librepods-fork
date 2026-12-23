@@ -1789,7 +1789,7 @@ index 7b85037..cf1573b 100644
                      Text(
                          text = "Grant all",
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt
-index c6c5d76..11d1e65 100644
+index c6c5d76..87f17ec 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt
 @@ -57,7 +57,7 @@ fun IslandCompactCustomizeRoute(
@@ -1801,6 +1801,33 @@ index c6c5d76..11d1e65 100644
  
      DisposableEffect(Unit) {
          onDispose {
+@@ -176,7 +176,7 @@ fun IslandCompactCustomizeScreen(
+                 // show color picker for custom color
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.opacity) + if (debugMode) " (${islandSettings.compactBackgroundAlpha})" else "",
++                    label = stringResource(R.string.opacity) + " (${(islandSettings.compactBackgroundAlpha*100).toInt()}%)",
+                     value = islandSettings.compactBackgroundAlpha,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -317,7 +317,7 @@ fun IslandCompactCustomizeScreen(
+ 
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.border_width) + if (debugMode) " (${islandSettings.compactBorderWidth})" else "",
++                    label = stringResource(R.string.border_width) + " (${islandSettings.compactBorderWidth.toInt()})",
+                     value = islandSettings.compactBorderWidth,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -331,7 +331,7 @@ fun IslandCompactCustomizeScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.border_radius) + if (debugMode) " (${islandSettings.compactBorderRadius})" else "",
++                    label = stringResource(R.string.border_radius) + " (${islandSettings.compactBorderRadius.toInt()})",
+                     value = islandSettings.compactBorderRadius,
+                     onValueChange = {
+                         updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
 index 9116b85..4901fa9 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
@@ -1851,7 +1878,7 @@ index 9116b85..4901fa9 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
-index d78be15..b02617c 100644
+index d78be15..8497b13 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 @@ -55,7 +55,7 @@ fun IslandExpandedCustomizeRoute(
@@ -1863,6 +1890,42 @@ index d78be15..b02617c 100644
  
      DisposableEffect(Unit) {
          onDispose {
+@@ -166,7 +166,7 @@ fun IslandExpandedSettingsScreen(
+                 // show color picker for custom color
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.opacity) + if (debugMode) " (${islandSettings.expandedBackgroundAlpha})" else "",
++                    label = stringResource(R.string.opacity) + " (${(islandSettings.expandedBackgroundAlpha*100).toInt()}%)",
+                     value = islandSettings.expandedBackgroundAlpha,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -293,7 +293,7 @@ fun IslandExpandedSettingsScreen(
+                 }
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.font_size) + if (debugMode) " (${islandSettings.fontSize})" else "",
++                    label = stringResource(R.string.font_size) + " (${islandSettings.fontSize.toInt()})",
+                     value = islandSettings.fontSize,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -308,7 +308,7 @@ fun IslandExpandedSettingsScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.border_width) + if (debugMode) " (${islandSettings.expandedBorderWidth})" else "",
++                    label = stringResource(R.string.border_width) + " (${islandSettings.expandedBorderWidth.toInt()})",
+                     value = islandSettings.expandedBorderWidth,
+                     onValueChange = {
+                         updateIslandSettings(
+@@ -322,7 +322,7 @@ fun IslandExpandedSettingsScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.border_radius) + if (debugMode) " (${islandSettings.expandedBorderRadius})" else "",
++                    label = stringResource(R.string.border_radius) + " (${islandSettings.expandedBorderRadius.toInt()})",
+                     value = islandSettings.expandedBorderRadius,
+                     onValueChange = {
+                         updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 index 0310ee8..1faaff6 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
@@ -1913,7 +1976,7 @@ index 0310ee8..1faaff6 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
-index 4ea3d6a..99dc217 100644
+index 4ea3d6a..5f9e37e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
 @@ -55,7 +55,7 @@ fun ProximityCardCustomizeRoute(
@@ -1925,8 +1988,35 @@ index 4ea3d6a..99dc217 100644
  
      DisposableEffect(Unit) {
          proximityCardWindow.show(
+@@ -147,7 +147,7 @@ fun ProximityCardCustomizeScreen(
+                 verticalArrangement = Arrangement.spacedBy(16.dp)
+             ) {
+                 StyledSlider(
+-                    label = stringResource(R.string.opacity) + if (debugMode) " (${proximityCardSettings.backgroundAlpha})" else "",
++                    label = stringResource(R.string.opacity) + " (${(proximityCardSettings.backgroundAlpha*100).toInt()}%)",
+                     value = proximityCardSettings.backgroundAlpha,
+                     onValueChange = {
+                         updateProximityCardSettings(
+@@ -209,7 +209,7 @@ fun ProximityCardCustomizeScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.border_width) + if (debugMode) " (${proximityCardSettings.borderWidth})" else "",
++                    label = stringResource(R.string.border_width) + " (${proximityCardSettings.borderWidth.toInt()})",
+                     value = proximityCardSettings.borderWidth,
+                     onValueChange = {
+                         updateProximityCardSettings(
+@@ -223,7 +223,7 @@ fun ProximityCardCustomizeScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.border_radius) + if (debugMode) " (${proximityCardSettings.borderRadius})" else "",
++                    label = stringResource(R.string.border_radius) + " (${proximityCardSettings.borderRadius.toInt()})",
+                     value = proximityCardSettings.borderRadius,
+                     onValueChange = {
+                         updateProximityCardSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt
-index efb8d84..4dea409 100644
+index efb8d84..3df4181 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt
 @@ -55,7 +55,7 @@ fun ProximityCardSizeAndPositionRoute(
@@ -1938,6 +2028,33 @@ index efb8d84..4dea409 100644
  
      DisposableEffect(Unit) {
          proximityCardWindow.show(
+@@ -151,7 +151,7 @@ fun ProximityCardSizeAndPositionScreen(
+                 verticalArrangement = Arrangement.spacedBy(16.dp)
+             ) {
+                 StyledSlider(
+-                    label = stringResource(R.string.vertical_offset) + if (debugMode) " (${proximityCardSettings.offsetY})" else "",
++                    label = stringResource(R.string.vertical_offset) + " (${proximityCardSettings.offsetY.toInt()})",
+                     value = proximityCardSettings.offsetY,
+                     onValueChange = {
+                         updateProximityCardSettings(
+@@ -165,7 +165,7 @@ fun ProximityCardSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.height) + if (debugMode) " (${proximityCardSettings.height})" else "",
++                    label = stringResource(R.string.height) + " (${proximityCardSettings.height.toInt()})",
+                     value = proximityCardSettings.height,
+                     onValueChange = {
+                         updateProximityCardSettings(
+@@ -179,7 +179,7 @@ fun ProximityCardSizeAndPositionScreen(
+                 )
+ 
+                 StyledSlider(
+-                    label = stringResource(R.string.width) + if (debugMode) " (${proximityCardSettings.width})" else "",
++                    label = stringResource(R.string.width) + " (${proximityCardSettings.width.toInt()})",
+                     value = proximityCardSettings.width,
+                     onValueChange = {
+                         updateProximityCardSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/utils/BatteryTextGenerator.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/utils/BatteryTextGenerator.kt
 index dd42da9..e7a1bbf 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/utils/BatteryTextGenerator.kt
@@ -4433,7 +4550,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..050a5d2 100644
+index f068de3..1273d0e 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4441,4 +4558,4 @@ index f068de3..050a5d2 100644
  patch=0
  stage=alpha
 -build=4
-+build=9
++build=10
