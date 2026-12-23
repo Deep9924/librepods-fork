@@ -1013,7 +1013,7 @@ index 2f67d6a..9788157 100644
                                                              CoroutineScope(Dispatchers.IO).launch {
                                                                  (device as AppleDevice).setControlCommand(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AccessibilitySettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AccessibilitySettingsScreen.kt
-index 18b3666..7733d47 100644
+index 18b3666..7da9504 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AccessibilitySettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AccessibilitySettingsScreen.kt
 @@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
@@ -1070,7 +1070,14 @@ index 18b3666..7733d47 100644
                      .debounce(100.milliseconds)
                      .collect {
                          viewModel.setControlCommand(
-@@ -288,7 +290,7 @@ fun AccessibilitySettingsScreen(
+@@ -282,13 +284,13 @@ fun AccessibilitySettingsScreen(
+             }
+ 
+             StyledSlider(
+-                label = stringResource(R.string.tone_volume),
++                label = stringResource(R.string.tone_volume) + " (${toneVolumeValue.floatValue.toInt()}%)",
+                 description = if (toneVolumeValue.floatValue > 80f) stringResource(R.string.tone_volume_above_recommended_description) else stringResource(R.string.tone_volume_description),
+                 value = toneVolumeValue.floatValue,
                  onValueChange = {
                      toneVolumeValue.floatValue = it
                  },
@@ -4354,7 +4361,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..b2ecf1b 100644
+index f068de3..fd46876 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4362,4 +4369,4 @@ index f068de3..b2ecf1b 100644
  patch=0
  stage=alpha
 -build=4
-+build=7
++build=8
