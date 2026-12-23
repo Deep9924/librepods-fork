@@ -771,7 +771,7 @@ index 0000000..b04372e
 +}
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/SettingsBackup.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/SettingsBackup.kt
 new file mode 100644
-index 0000000..a8e4fff
+index 0000000..2201c62
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/SettingsBackup.kt
 @@ -0,0 +1,137 @@
@@ -862,7 +862,7 @@ index 0000000..a8e4fff
 +                nightMode = enumOr("nightMode", NightTheme.entries.toTypedArray(), d.nightMode),
 +                designSystem = enumOr("designSystem", DesignSystem.entries.toTypedArray(), d.designSystem),
 +                colorStyle = enumOr("colorStyle", ColorStyle.entries.toTypedArray(), d.colorStyle),
-+                paletteStyle = enumOr("paletteStyle", PaletteStyle.entries.toTypedArray(), d.paletteStyle),
++                paletteStyle = runCatching { PaletteStyle.parse(s.optString("paletteStyle")) }.getOrDefault(d.paletteStyle),
 +                overrideMaterialColor = Color(s.optInt("overrideMaterialColor", d.overrideMaterialColor.toArgb())),
 +                fontSettings = runCatching {
 +                    decode<FontSettings>(s.getString("fontSettings"))
@@ -4795,7 +4795,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..6cac990 100644
+index f068de3..8a66c94 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4803,4 +4803,4 @@ index f068de3..6cac990 100644
  patch=0
  stage=alpha
 -build=4
-+build=13
++build=14
