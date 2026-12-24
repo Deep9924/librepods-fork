@@ -2943,7 +2943,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..74477f4 100644
+index b17f6d3..fa0c409 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -70,7 +70,9 @@ import me.kavishdevar.librepods.core.devices.DeviceComponentState
@@ -3171,7 +3171,7 @@ index b17f6d3..74477f4 100644
                      bleManager.updateScanMode(settings.bleScanMode)
                  }
  
-@@ -614,12 +729,59 @@ class LibrePodsService: Service() {
+@@ -614,12 +729,67 @@ class LibrePodsService: Service() {
      }
  
      fun observeAppleState(device: AppleDevice) {
@@ -3185,7 +3185,15 @@ index b17f6d3..74477f4 100644
 +                        val settings = device.settings.value
 +                        val action = if (event.bud == me.kavishdevar.librepods.core.data.StemPressBud.LEFT)
 +                            settings.leftLongPressAction else settings.rightLongPressAction
-+                        if (action == me.kavishdevar.librepods.core.data.StemAction.DIGITAL_ASSISTANT) {
++                        android.widget.Toast.makeText(
++                            this@LibrePodsService,
++                            "Long press ${event.bud}: $action",
++                            android.widget.Toast.LENGTH_SHORT
++                        ).show()
++                        if (action == me.kavishdevar.librepods.core.data.StemAction.DIGITAL_ASSISTANT ||
++                            settings.leftLongPressAction == me.kavishdevar.librepods.core.data.StemAction.DIGITAL_ASSISTANT ||
++                            settings.rightLongPressAction == me.kavishdevar.librepods.core.data.StemAction.DIGITAL_ASSISTANT
++                        ) {
 +                            ExtrasManager.runAction(
 +                                this@LibrePodsService,
 +                                me.kavishdevar.librepods.extras.ExtraAction.ASSISTANT
@@ -3231,7 +3239,7 @@ index b17f6d3..74477f4 100644
                  if (state.aacpPackets != previousState.aacpPackets) {
                      if (!appDataRepository.state.value.hasConnectedToAACP) {
                          appDataRepository.updateState { it.copy(hasConnectedToAACP = true) }
-@@ -629,11 +791,13 @@ class LibrePodsService: Service() {
+@@ -629,11 +799,13 @@ class LibrePodsService: Service() {
                      }
                  }
  
@@ -3247,7 +3255,7 @@ index b17f6d3..74477f4 100644
                              }
                          }
  
-@@ -642,8 +806,8 @@ class LibrePodsService: Service() {
+@@ -642,8 +814,8 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3258,7 +3266,7 @@ index b17f6d3..74477f4 100644
                              if (appDataRepository.settings.value.proximityCardSettings.requireBothBudsInCase) {
                                  val leftInCase = state.componentState.find { it.component == DeviceComponent.LEFT }?.status == ComponentStatus.IN_CASE ||
                                      state.battery.find { it.component == BatteryComponent.LEFT }?.status == BatteryStatus.CHARGING ||
-@@ -677,7 +841,7 @@ class LibrePodsService: Service() {
+@@ -677,7 +849,7 @@ class LibrePodsService: Service() {
                              }
                          } else proximityCardWindow.close()
                      }
@@ -3267,7 +3275,7 @@ index b17f6d3..74477f4 100644
                          Log.i(
                              TAG,
                              "capabilities changed for device ${device.macAddress.toRedactedString()}"
-@@ -689,7 +853,7 @@ class LibrePodsService: Service() {
+@@ -689,7 +861,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3276,7 +3284,7 @@ index b17f6d3..74477f4 100644
                          Log.i(
                              TAG,
                              "battery state changed for device ${device.macAddress.toRedactedString()}"
-@@ -701,20 +865,9 @@ class LibrePodsService: Service() {
+@@ -701,20 +873,9 @@ class LibrePodsService: Service() {
  
                          if (islandWindow.isVisible) {
                              Log.d(TAG, "updating island window")
@@ -3300,7 +3308,7 @@ index b17f6d3..74477f4 100644
                          }
  
                          if (proximityCardWindow.isVisible) proximityCardWindow.updateBatteries(state.battery)
-@@ -764,36 +917,21 @@ class LibrePodsService: Service() {
+@@ -764,36 +925,21 @@ class LibrePodsService: Service() {
                          ) */
                      }
  
@@ -3341,7 +3349,7 @@ index b17f6d3..74477f4 100644
                          Log.i(
                              TAG,
                              "control states changed for device ${device.macAddress.toRedactedString()}"
-@@ -808,7 +946,7 @@ class LibrePodsService: Service() {
+@@ -808,7 +954,7 @@ class LibrePodsService: Service() {
                          updateDeviceNotification(device = device)
                      }
  
@@ -3350,7 +3358,7 @@ index b17f6d3..74477f4 100644
                          Log.i(
                              TAG,
                              "conversation awareness state changed for device ${device.macAddress.toRedactedString()}"
-@@ -820,7 +958,9 @@ class LibrePodsService: Service() {
+@@ -820,7 +966,9 @@ class LibrePodsService: Service() {
  
                          when (state.conversationAwarenessState) {
                              1 -> {
@@ -3361,7 +3369,7 @@ index b17f6d3..74477f4 100644
                                  MediaController.setVolume(
                                      deviceSettings.conversationAwarenessVolume.toInt()
                                  )
-@@ -844,7 +984,7 @@ class LibrePodsService: Service() {
+@@ -844,7 +992,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3370,7 +3378,7 @@ index b17f6d3..74477f4 100644
                          state.currentHeartRate?.let { heartRateSample ->
                              Log.i(
                                  TAG,
-@@ -863,7 +1003,7 @@ class LibrePodsService: Service() {
+@@ -863,7 +1011,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3379,7 +3387,7 @@ index b17f6d3..74477f4 100644
                          Log.i(
                              TAG,
                              "recording state changed for device ${device.macAddress.toRedactedString()}"
-@@ -885,7 +1025,6 @@ class LibrePodsService: Service() {
+@@ -885,7 +1033,6 @@ class LibrePodsService: Service() {
                          } else {
                              Log.w(TAG, "Recording state changed but no action taken. previous: ${previousState.recordingState}, current: ${state.recordingState}")
                          }
@@ -3387,7 +3395,7 @@ index b17f6d3..74477f4 100644
                  }
                  previousState = state
              }
-@@ -957,6 +1096,23 @@ class LibrePodsService: Service() {
+@@ -957,6 +1104,23 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3411,7 +3419,7 @@ index b17f6d3..74477f4 100644
      fun showIsland(
          device: Device<*, *, *>,
          type: IslandType = IslandType.CONNECTED,
-@@ -981,16 +1137,17 @@ class LibrePodsService: Service() {
+@@ -981,16 +1145,17 @@ class LibrePodsService: Service() {
                  }
  
                  if (settings.showIslandPopup) {
@@ -3433,7 +3441,7 @@ index b17f6d3..74477f4 100644
  
                      islandWindow.show(
                          name = metadata.name,
-@@ -1063,7 +1220,24 @@ class LibrePodsService: Service() {
+@@ -1063,7 +1228,24 @@ class LibrePodsService: Service() {
                          NotificationCompat.Builder(this, "device_${device.macAddress}")
                              .setSmallIcon(R.drawable.ic_airpods)
                              .setContentTitle(device.metadata.value.name)
@@ -3459,7 +3467,7 @@ index b17f6d3..74477f4 100644
                              .setContentIntent(pendingIntent)
                              .setCategory(Notification.CATEGORY_STATUS)
                              .setPriority(NotificationCompat.PRIORITY_LOW)
-@@ -1155,7 +1329,7 @@ class LibrePodsService: Service() {
+@@ -1155,7 +1337,7 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3468,7 +3476,7 @@ index b17f6d3..74477f4 100644
          val disconnectedNotificationChannel = NotificationChannel(
              "foreground_service_status",
              getString(R.string.foreground_service_status),
-@@ -1190,10 +1364,12 @@ class LibrePodsService: Service() {
+@@ -1190,10 +1372,12 @@ class LibrePodsService: Service() {
              .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
              .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
  
@@ -3483,7 +3491,7 @@ index b17f6d3..74477f4 100644
          }
      }
  
-@@ -1230,33 +1406,49 @@ class LibrePodsService: Service() {
+@@ -1230,33 +1414,49 @@ class LibrePodsService: Service() {
              val caseBattery =
                  device?.state?.value?.battery?.find { it.component == BatteryComponent.CASE }
  
@@ -3545,7 +3553,7 @@ index b17f6d3..74477f4 100644
              )
              it.setViewVisibility(
                  R.id.case_charging_icon,
-@@ -1299,8 +1491,12 @@ class LibrePodsService: Service() {
+@@ -1299,8 +1499,12 @@ class LibrePodsService: Service() {
  
          Log.d(TAG, "earPresence: $old -> $new")
  
@@ -3678,19 +3686,6 @@ index 44b7d84..befac98 100644
 +        handler.post(runnable)
      }
  }
-diff --git a/android/app/src/main/res/drawable/bg_widget.xml b/android/app/src/main/res/drawable/bg_widget.xml
-index b9414e0..5af281d 100644
---- a/android/app/src/main/res/drawable/bg_widget.xml
-+++ b/android/app/src/main/res/drawable/bg_widget.xml
-@@ -2,7 +2,7 @@
-     <item>
-         <shape android:shape="rectangle">
-             <padding android:bottom="0dp" android:left="0dp" android:right="0dp" android:top="0dp" />
--            <solid android:color="#222222" />
-+            <solid android:color="#D9222222" />
-             <corners android:radius="32dp" />
-         </shape>
-     </item>
 diff --git a/android/app/src/main/res/drawable/circular_progress_bar.xml b/android/app/src/main/res/drawable/circular_progress_bar.xml
 index c598e4d..83c5e10 100644
 --- a/android/app/src/main/res/drawable/circular_progress_bar.xml
@@ -3704,7 +3699,7 @@ index c598e4d..83c5e10 100644
      </shape>
  </rotate>
 diff --git a/android/app/src/main/res/layout/battery_widget.xml b/android/app/src/main/res/layout/battery_widget.xml
-index 556d1a3..bbdc797 100644
+index 556d1a3..baf5dc9 100644
 --- a/android/app/src/main/res/layout/battery_widget.xml
 +++ b/android/app/src/main/res/layout/battery_widget.xml
 @@ -4,7 +4,7 @@
@@ -3722,8 +3717,8 @@ index 556d1a3..bbdc797 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="72dp"
-+                android:layout_height="72dp"
++                android:layout_width="80dp"
++                android:layout_height="80dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
@@ -3736,8 +3731,8 @@ index 556d1a3..bbdc797 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="30dp"
-+                    android:layout_height="30dp"
++                    android:layout_width="34dp"
++                    android:layout_height="34dp"
                      android:src="@drawable/ic_smartphone"
                      android:tint="@color/white"
                      android:layout_gravity="center"
@@ -3746,7 +3741,7 @@ index 556d1a3..bbdc797 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="20sp"
++                android:textSize="19sp"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
                  android:gravity="center"
@@ -3756,8 +3751,8 @@ index 556d1a3..bbdc797 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="72dp"
-+                android:layout_height="72dp"
++                android:layout_width="80dp"
++                android:layout_height="80dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
@@ -3770,8 +3765,8 @@ index 556d1a3..bbdc797 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="30dp"
-+                    android:layout_height="30dp"
++                    android:layout_width="34dp"
++                    android:layout_height="34dp"
                      android:src="@drawable/airpods_pro_left_notification"
                      android:tint="@color/white"
                      android:layout_gravity="center"
@@ -3780,7 +3775,7 @@ index 556d1a3..bbdc797 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="20sp"
++                android:textSize="19sp"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
                  android:gravity="center"
@@ -3790,8 +3785,8 @@ index 556d1a3..bbdc797 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="72dp"
-+                android:layout_height="72dp"
++                android:layout_width="80dp"
++                android:layout_height="80dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
@@ -3804,8 +3799,8 @@ index 556d1a3..bbdc797 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="30dp"
-+                    android:layout_height="30dp"
++                    android:layout_width="34dp"
++                    android:layout_height="34dp"
                      android:importantForAccessibility="no"
                      android:src="@drawable/airpods_pro_right_notification"
                      android:tint="@color/white"
@@ -3814,7 +3809,7 @@ index 556d1a3..bbdc797 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="20sp"
++                android:textSize="19sp"
                  android:textFontWeight="300"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
@@ -3824,8 +3819,8 @@ index 556d1a3..bbdc797 100644
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="72dp"
-+                android:layout_height="72dp"
++                android:layout_width="80dp"
++                android:layout_height="80dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
@@ -3838,8 +3833,8 @@ index 556d1a3..bbdc797 100644
                  <ImageView
 -                    android:layout_width="28dp"
 -                    android:layout_height="28dp"
-+                    android:layout_width="30dp"
-+                    android:layout_height="30dp"
++                    android:layout_width="34dp"
++                    android:layout_height="34dp"
                      android:importantForAccessibility="no"
                      android:src="@drawable/airpods_pro_case_notification"
                      android:tint="@color/white"
@@ -3848,12 +3843,12 @@ index 556d1a3..bbdc797 100644
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="20sp"
++                android:textSize="19sp"
                  android:textColor="@color/white"
                  android:gravity="center"
                  android:fontFamily="@font/inter"
 diff --git a/android/app/src/main/res/layout/listening_mode_widget.xml b/android/app/src/main/res/layout/listening_mode_widget.xml
-index cc420c2..6ca5ea2 100644
+index cc420c2..a74989c 100644
 --- a/android/app/src/main/res/layout/listening_mode_widget.xml
 +++ b/android/app/src/main/res/layout/listening_mode_widget.xml
 @@ -18,8 +18,8 @@
@@ -3873,12 +3868,20 @@ index cc420c2..6ca5ea2 100644
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="50dp"
-+                android:layout_height="50dp"
++                android:layout_width="56dp"
++                android:layout_height="56dp"
                  android:src="@drawable/ic_noise_cancellation"
                  android:tint="@color/white" />
  
-@@ -49,7 +49,7 @@
+@@ -42,14 +42,14 @@
+                 android:shadowRadius="12"
+                 android:text="@string/off"
+                 android:textColor="@color/white"
+-                android:textSize="12sp" />
++                android:textSize="13sp" />
+         </LinearLayout>
+ 
+         <LinearLayout
              android:id="@+id/widget_transparency_button"
              android:layout_width="0dp"
              android:layout_height="match_parent"
@@ -3893,10 +3896,19 @@ index cc420c2..6ca5ea2 100644
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="50dp"
-+                android:layout_height="50dp"
++                android:layout_width="56dp"
++                android:layout_height="56dp"
                  android:src="@drawable/ic_transparency"
                  android:tint="@color/white" />
+ 
+@@ -72,7 +72,7 @@
+                 android:shadowRadius="12"
+                 android:text="@string/transparency"
+                 android:textColor="@color/white"
+-                android:textSize="12sp"
++                android:textSize="13sp"
+                 tools:ignore="NestedWeights" />
+         </LinearLayout>
  
 @@ -80,7 +80,7 @@
              android:id="@+id/widget_adaptive_button"
@@ -3907,17 +3919,29 @@ index cc420c2..6ca5ea2 100644
              android:layout_marginStart="2dp"
              android:layout_marginEnd="2dp"
              android:layout_weight="1"
-@@ -90,8 +90,8 @@
+@@ -90,10 +90,10 @@
              android:orientation="vertical">
  
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="50dp"
-+                android:layout_height="50dp"
++                android:layout_width="56dp"
++                android:layout_height="56dp"
                  android:src="@drawable/ic_adaptive"
-                 android:textSize="12sp"
+-                android:textSize="12sp"
++                android:textSize="13sp"
                  android:tint="@color/white" />
+ 
+             <TextView
+@@ -105,7 +105,7 @@
+                 android:shadowRadius="12"
+                 android:text="@string/adaptive"
+                 android:textColor="@color/white"
+-                android:textSize="12sp"
++                android:textSize="13sp"
+                 tools:ignore="NestedWeights" />
+         </LinearLayout>
+ 
 @@ -113,9 +113,9 @@
              android:id="@+id/widget_anc_button"
              android:layout_width="0dp"
@@ -3936,20 +3960,23 @@ index cc420c2..6ca5ea2 100644
              <ImageView
 -                android:layout_width="52dp"
 -                android:layout_height="52dp"
-+                android:layout_width="50dp"
-+                android:layout_height="50dp"
++                android:layout_width="56dp"
++                android:layout_height="56dp"
                  android:src="@drawable/ic_noise_cancellation"
                  android:tint="@color/white" />
  
-@@ -135,7 +135,7 @@
+@@ -135,9 +135,9 @@
                  android:gravity="center"
                  android:shadowColor="@color/black"
                  android:shadowRadius="12"
 -                android:text="@string/noise_cancellation"
 +                android:text="Noise"
                  android:textColor="@color/white"
-                 android:textSize="12sp"
+-                android:textSize="12sp"
++                android:textSize="13sp"
                  tools:ignore="NestedWeights" />
+         </LinearLayout>
+     </LinearLayout>
 diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
 index 4498a4f..ada1951 100644
 --- a/android/app/src/main/res/values/strings.xml
@@ -4779,7 +4806,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..8cb813d 100644
+index f068de3..1bea266 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4787,4 +4814,4 @@ index f068de3..8cb813d 100644
  patch=0
  stage=alpha
 -build=4
-+build=15
++build=16
