@@ -2943,7 +2943,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..b409226 100644
+index b17f6d3..89d16ee 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -70,7 +70,9 @@ import me.kavishdevar.librepods.core.devices.DeviceComponentState
@@ -3304,7 +3304,7 @@ index b17f6d3..b409226 100644
 +                    val appInitiated = System.currentTimeMillis() -
 +                        me.kavishdevar.librepods.core.devices.lastAppListeningModeMs < 3000
 +                    if (assistantSet && oldMode != null && !appInitiated &&
-+                        state.connectionState == ConnectionState.CONNECTED
++                        device.connectionState.value == ConnectionState.CONNECTED
 +                    ) {
 +                        device.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, oldMode)
 +                        ExtrasManager.runAction(
