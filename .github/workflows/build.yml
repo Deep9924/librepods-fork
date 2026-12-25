@@ -22,17 +22,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle and Android SDK
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Cache Android SDK
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
             /usr/local/lib/android/sdk/platforms/android-37.0
             /usr/local/lib/android/sdk/build-tools/37.0.0
             /usr/local/lib/android/sdk/cmake/3.22.1
             /usr/local/lib/android/sdk/ndk/30.0.14904198
-          key: android-sdk-gradle-v1
+          key: android-sdk-v2
       - name: Install Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
