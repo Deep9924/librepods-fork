@@ -2267,7 +2267,7 @@ index 4ea3d6a..5f9e37e 100644
                      onValueChange = {
                          updateProximityCardSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt
-index efb8d84..3df4181 100644
+index efb8d84..124e711 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardSizeAndPosition.kt
 @@ -55,7 +55,7 @@ fun ProximityCardSizeAndPositionRoute(
@@ -2306,6 +2306,25 @@ index efb8d84..3df4181 100644
                      value = proximityCardSettings.width,
                      onValueChange = {
                          updateProximityCardSettings(
+@@ -192,6 +192,18 @@ fun ProximityCardSizeAndPositionScreen(
+                     independent = true
+                 )
+ 
++                StyledSlider(
++                    label = stringResource(R.string.opacity) + " (${(proximityCardSettings.backgroundAlpha * 100).toInt()}%)",
++                    value = proximityCardSettings.backgroundAlpha,
++                    onValueChange = {
++                        updateProximityCardSettings(
++                            proximityCardSettings.copy(backgroundAlpha = it)
++                        )
++                    },
++                    valueRange = 0f..1f,
++                    independent = true
++                )
++
+                 StyledButton(
+                     modifier = Modifier.fillMaxWidth(),
+                     onClick = { resetSettings() },
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/utils/BatteryTextGenerator.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/utils/BatteryTextGenerator.kt
 index dd42da9..e7a1bbf 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/utils/BatteryTextGenerator.kt
@@ -4880,7 +4899,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..a8cbd60 100644
+index f068de3..0a5a301 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4888,4 +4907,4 @@ index f068de3..a8cbd60 100644
  patch=0
  stage=alpha
 -build=4
-+build=22
++build=23
