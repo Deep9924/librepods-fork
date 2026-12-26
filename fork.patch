@@ -3996,135 +3996,27 @@ index 556d1a3..baf5dc9 100644
                  android:gravity="center"
                  android:fontFamily="@font/inter"
 diff --git a/android/app/src/main/res/layout/listening_mode_widget.xml b/android/app/src/main/res/layout/listening_mode_widget.xml
-index cc420c2..a74989c 100644
+index cc420c2..758df58 100644
 --- a/android/app/src/main/res/layout/listening_mode_widget.xml
 +++ b/android/app/src/main/res/layout/listening_mode_widget.xml
-@@ -18,8 +18,8 @@
-             android:id="@+id/widget_off_button"
-             android:layout_width="0dp"
+@@ -115,7 +115,7 @@
              android:layout_height="match_parent"
--            android:layout_marginVertical="12dp"
--            android:layout_marginStart="12dp"
-+            android:layout_marginVertical="6dp"
-+            android:layout_marginStart="6dp"
-             android:layout_marginEnd="2dp"
-             android:layout_weight="1"
-             android:background="@drawable/shape_widget_button_start"
-@@ -28,8 +28,8 @@
-             android:orientation="vertical">
- 
-             <ImageView
--                android:layout_width="52dp"
--                android:layout_height="52dp"
-+                android:layout_width="56dp"
-+                android:layout_height="56dp"
-                 android:src="@drawable/ic_noise_cancellation"
-                 android:tint="@color/white" />
- 
-@@ -42,14 +42,14 @@
-                 android:shadowRadius="12"
-                 android:text="@string/off"
-                 android:textColor="@color/white"
--                android:textSize="12sp" />
-+                android:textSize="13sp" />
-         </LinearLayout>
- 
-         <LinearLayout
-             android:id="@+id/widget_transparency_button"
-             android:layout_width="0dp"
-             android:layout_height="match_parent"
--            android:layout_marginVertical="12dp"
-+            android:layout_marginVertical="6dp"
-             android:layout_marginEnd="2dp"
-             android:layout_weight="1"
-             android:background="@drawable/shape_widget_button_middle"
-@@ -58,8 +58,8 @@
-             android:orientation="vertical">
- 
-             <ImageView
--                android:layout_width="52dp"
--                android:layout_height="52dp"
-+                android:layout_width="56dp"
-+                android:layout_height="56dp"
-                 android:src="@drawable/ic_transparency"
-                 android:tint="@color/white" />
- 
-@@ -72,7 +72,7 @@
-                 android:shadowRadius="12"
-                 android:text="@string/transparency"
-                 android:textColor="@color/white"
--                android:textSize="12sp"
-+                android:textSize="13sp"
-                 tools:ignore="NestedWeights" />
-         </LinearLayout>
- 
-@@ -80,7 +80,7 @@
-             android:id="@+id/widget_adaptive_button"
-             android:layout_width="0dp"
-             android:layout_height="match_parent"
--            android:layout_marginVertical="12dp"
-+            android:layout_marginVertical="6dp"
-             android:layout_marginStart="2dp"
-             android:layout_marginEnd="2dp"
-             android:layout_weight="1"
-@@ -90,10 +90,10 @@
-             android:orientation="vertical">
- 
-             <ImageView
--                android:layout_width="52dp"
--                android:layout_height="52dp"
-+                android:layout_width="56dp"
-+                android:layout_height="56dp"
-                 android:src="@drawable/ic_adaptive"
--                android:textSize="12sp"
-+                android:textSize="13sp"
-                 android:tint="@color/white" />
- 
-             <TextView
-@@ -105,7 +105,7 @@
-                 android:shadowRadius="12"
-                 android:text="@string/adaptive"
-                 android:textColor="@color/white"
--                android:textSize="12sp"
-+                android:textSize="13sp"
-                 tools:ignore="NestedWeights" />
-         </LinearLayout>
- 
-@@ -113,9 +113,9 @@
-             android:id="@+id/widget_anc_button"
-             android:layout_width="0dp"
-             android:layout_height="match_parent"
--            android:layout_marginVertical="12dp"
-+            android:layout_marginVertical="6dp"
+             android:layout_marginVertical="12dp"
              android:layout_marginStart="2dp"
 -            android:layout_marginEnd="12dp"
 +            android:layout_marginEnd="6dp"
              android:layout_weight="1"
              android:background="@drawable/shape_widget_button_end"
              android:clickable="true"
-@@ -123,8 +123,8 @@
-             android:orientation="vertical">
- 
-             <ImageView
--                android:layout_width="52dp"
--                android:layout_height="52dp"
-+                android:layout_width="56dp"
-+                android:layout_height="56dp"
-                 android:src="@drawable/ic_noise_cancellation"
-                 android:tint="@color/white" />
- 
-@@ -135,9 +135,9 @@
+@@ -135,7 +135,7 @@
                  android:gravity="center"
                  android:shadowColor="@color/black"
                  android:shadowRadius="12"
 -                android:text="@string/noise_cancellation"
 +                android:text="Noise"
                  android:textColor="@color/white"
--                android:textSize="12sp"
-+                android:textSize="13sp"
+                 android:textSize="12sp"
                  tools:ignore="NestedWeights" />
-         </LinearLayout>
-     </LinearLayout>
 diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
 index 4498a4f..ada1951 100644
 --- a/android/app/src/main/res/values/strings.xml
@@ -4990,7 +4882,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..5e254cc 100644
+index f068de3..fbfc4ee 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4998,4 +4890,4 @@ index f068de3..5e254cc 100644
  patch=0
  stage=alpha
 -build=4
-+build=20
++build=21
