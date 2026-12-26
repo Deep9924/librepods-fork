@@ -2949,7 +2949,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..ff0a3b1 100644
+index b17f6d3..1f660dc 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -70,7 +70,9 @@ import me.kavishdevar.librepods.core.devices.DeviceComponentState
@@ -3025,7 +3025,7 @@ index b17f6d3..ff0a3b1 100644
          observeAppSettings()
  
          registerBluetoothReceivers()
-@@ -293,12 +344,39 @@ class LibrePodsService: Service() {
+@@ -293,12 +344,42 @@ class LibrePodsService: Service() {
                  mainExecutor,
                  telephonyCallback
              )
@@ -3043,8 +3043,11 @@ index b17f6d3..ff0a3b1 100644
 +        }
      }
  
++    @Volatile var widgetsRefreshed: Boolean = false
++
      override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-+        // Fork: refresh widgets so taps bind to current PendingIntents.
++        // Fork: refresh widgets once so taps bind to current PendingIntents.
++        if (!widgetsRefreshed) { widgetsRefreshed = true
 +        try {
 +            val mgr = android.appwidget.AppWidgetManager.getInstance(this)
 +            for (cls in listOf(
@@ -3062,11 +3065,11 @@ index b17f6d3..ff0a3b1 100644
 +                }
 +            }
 +        } catch (_: Exception) {
-+        }
++        } }
          if (intent != null) {
              when (intent.action) {
                  LibrePodsIntents.ACTION_CONNECT -> {
-@@ -317,7 +395,6 @@ class LibrePodsService: Service() {
+@@ -317,7 +398,6 @@ class LibrePodsService: Service() {
                                  devices.value[config.macAddress]
                              } ?: devices.value[macAddress]
                          ?: devices.value.values.firstOrNull { it.connectionState.value == ConnectionState.CONNECTED }
@@ -3074,7 +3077,7 @@ index b17f6d3..ff0a3b1 100644
                      if (device != null && ancMode != -1) {
                          Log.i(
                              TAG,
-@@ -339,9 +416,78 @@ class LibrePodsService: Service() {
+@@ -339,9 +419,78 @@ class LibrePodsService: Service() {
          return super.onStartCommand(intent, flags, startId)
      }
  
@@ -3155,7 +3158,7 @@ index b17f6d3..ff0a3b1 100644
          serviceCoroutineScope.cancel("Service stopped")
          super.onDestroy()
      }
-@@ -412,13 +558,33 @@ class LibrePodsService: Service() {
+@@ -412,13 +561,33 @@ class LibrePodsService: Service() {
      private fun onDeviceDisconnected(mac: MacAddress) {
          Log.i(TAG, "Device disconnected: $mac")
          val device = devices.value[mac]?: return
@@ -3191,7 +3194,7 @@ index b17f6d3..ff0a3b1 100644
  
          bondedDevices.forEach { bluetoothDevice ->
              val device = createDevice(bluetoothDevice)
-@@ -445,11 +611,19 @@ class LibrePodsService: Service() {
+@@ -445,11 +614,19 @@ class LibrePodsService: Service() {
              )
              val action = intent.action
  
@@ -3214,7 +3217,7 @@ index b17f6d3..ff0a3b1 100644
                          } else {
                              onDeviceConnected(bluetoothDevice)
                          }
-@@ -493,8 +667,14 @@ class LibrePodsService: Service() {
+@@ -493,8 +670,14 @@ class LibrePodsService: Service() {
          val isConnectedMethod = BluetoothDevice::class.java.getMethod("isConnected")
          isConnectedMethod.isAccessible = true
  
@@ -3230,7 +3233,7 @@ index b17f6d3..ff0a3b1 100644
                  Log.i(TAG, "Apple device detected: ${bluetoothDevice.address.redactMac()}")
                  AppleDevice(
                      context = this,
-@@ -572,6 +752,8 @@ class LibrePodsService: Service() {
+@@ -572,6 +755,8 @@ class LibrePodsService: Service() {
              var previousConnectionState = ConnectionState.DISCONNECTED
              device.connectionState.collect { state ->
                  if (proximityCardWindow.isVisible) proximityCardWindow.updateConnectionState(state == ConnectionState.CONNECTED)
@@ -3239,7 +3242,7 @@ index b17f6d3..ff0a3b1 100644
  
                  if (previousConnectionState == ConnectionState.DISCONNECTED && state == ConnectionState.AVAILABLE) {
                      when (device) {
-@@ -596,14 +778,16 @@ class LibrePodsService: Service() {
+@@ -596,14 +781,16 @@ class LibrePodsService: Service() {
      }
  
      fun observeAppSettings(): Job {
@@ -3259,7 +3262,7 @@ index b17f6d3..ff0a3b1 100644
                      bleManager.updateScanMode(settings.bleScanMode)
                  }
  
-@@ -613,13 +797,90 @@ class LibrePodsService: Service() {
+@@ -613,13 +800,90 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3350,7 +3353,7 @@ index b17f6d3..ff0a3b1 100644
                  if (state.aacpPackets != previousState.aacpPackets) {
                      if (!appDataRepository.state.value.hasConnectedToAACP) {
                          appDataRepository.updateState { it.copy(hasConnectedToAACP = true) }
-@@ -629,11 +890,13 @@ class LibrePodsService: Service() {
+@@ -629,11 +893,13 @@ class LibrePodsService: Service() {
                      }
                  }
  
@@ -3366,7 +3369,7 @@ index b17f6d3..ff0a3b1 100644
                              }
                          }
  
-@@ -642,8 +905,8 @@ class LibrePodsService: Service() {
+@@ -642,8 +908,8 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3377,7 +3380,7 @@ index b17f6d3..ff0a3b1 100644
                              if (appDataRepository.settings.value.proximityCardSettings.requireBothBudsInCase) {
                                  val leftInCase = state.componentState.find { it.component == DeviceComponent.LEFT }?.status == ComponentStatus.IN_CASE ||
                                      state.battery.find { it.component == BatteryComponent.LEFT }?.status == BatteryStatus.CHARGING ||
-@@ -677,7 +940,7 @@ class LibrePodsService: Service() {
+@@ -677,7 +943,7 @@ class LibrePodsService: Service() {
                              }
                          } else proximityCardWindow.close()
                      }
@@ -3386,7 +3389,7 @@ index b17f6d3..ff0a3b1 100644
                          Log.i(
                              TAG,
                              "capabilities changed for device ${device.macAddress.toRedactedString()}"
-@@ -689,7 +952,7 @@ class LibrePodsService: Service() {
+@@ -689,7 +955,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3395,7 +3398,7 @@ index b17f6d3..ff0a3b1 100644
                          Log.i(
                              TAG,
                              "battery state changed for device ${device.macAddress.toRedactedString()}"
-@@ -701,20 +964,9 @@ class LibrePodsService: Service() {
+@@ -701,20 +967,9 @@ class LibrePodsService: Service() {
  
                          if (islandWindow.isVisible) {
                              Log.d(TAG, "updating island window")
@@ -3419,7 +3422,7 @@ index b17f6d3..ff0a3b1 100644
                          }
  
                          if (proximityCardWindow.isVisible) proximityCardWindow.updateBatteries(state.battery)
-@@ -764,36 +1016,21 @@ class LibrePodsService: Service() {
+@@ -764,36 +1019,21 @@ class LibrePodsService: Service() {
                          ) */
                      }
  
@@ -3460,7 +3463,7 @@ index b17f6d3..ff0a3b1 100644
                          Log.i(
                              TAG,
                              "control states changed for device ${device.macAddress.toRedactedString()}"
-@@ -808,7 +1045,7 @@ class LibrePodsService: Service() {
+@@ -808,7 +1048,7 @@ class LibrePodsService: Service() {
                          updateDeviceNotification(device = device)
                      }
  
@@ -3469,7 +3472,7 @@ index b17f6d3..ff0a3b1 100644
                          Log.i(
                              TAG,
                              "conversation awareness state changed for device ${device.macAddress.toRedactedString()}"
-@@ -820,7 +1057,9 @@ class LibrePodsService: Service() {
+@@ -820,7 +1060,9 @@ class LibrePodsService: Service() {
  
                          when (state.conversationAwarenessState) {
                              1 -> {
@@ -3480,7 +3483,7 @@ index b17f6d3..ff0a3b1 100644
                                  MediaController.setVolume(
                                      deviceSettings.conversationAwarenessVolume.toInt()
                                  )
-@@ -844,7 +1083,7 @@ class LibrePodsService: Service() {
+@@ -844,7 +1086,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3489,7 +3492,7 @@ index b17f6d3..ff0a3b1 100644
                          state.currentHeartRate?.let { heartRateSample ->
                              Log.i(
                                  TAG,
-@@ -863,7 +1102,7 @@ class LibrePodsService: Service() {
+@@ -863,7 +1105,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3498,7 +3501,7 @@ index b17f6d3..ff0a3b1 100644
                          Log.i(
                              TAG,
                              "recording state changed for device ${device.macAddress.toRedactedString()}"
-@@ -885,7 +1124,6 @@ class LibrePodsService: Service() {
+@@ -885,7 +1127,6 @@ class LibrePodsService: Service() {
                          } else {
                              Log.w(TAG, "Recording state changed but no action taken. previous: ${previousState.recordingState}, current: ${state.recordingState}")
                          }
@@ -3506,7 +3509,7 @@ index b17f6d3..ff0a3b1 100644
                  }
                  previousState = state
              }
-@@ -957,6 +1195,23 @@ class LibrePodsService: Service() {
+@@ -957,6 +1198,23 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3530,7 +3533,7 @@ index b17f6d3..ff0a3b1 100644
      fun showIsland(
          device: Device<*, *, *>,
          type: IslandType = IslandType.CONNECTED,
-@@ -981,16 +1236,17 @@ class LibrePodsService: Service() {
+@@ -981,16 +1239,17 @@ class LibrePodsService: Service() {
                  }
  
                  if (settings.showIslandPopup) {
@@ -3552,7 +3555,7 @@ index b17f6d3..ff0a3b1 100644
  
                      islandWindow.show(
                          name = metadata.name,
-@@ -1063,7 +1319,24 @@ class LibrePodsService: Service() {
+@@ -1063,7 +1322,24 @@ class LibrePodsService: Service() {
                          NotificationCompat.Builder(this, "device_${device.macAddress}")
                              .setSmallIcon(R.drawable.ic_airpods)
                              .setContentTitle(device.metadata.value.name)
@@ -3578,7 +3581,7 @@ index b17f6d3..ff0a3b1 100644
                              .setContentIntent(pendingIntent)
                              .setCategory(Notification.CATEGORY_STATUS)
                              .setPriority(NotificationCompat.PRIORITY_LOW)
-@@ -1155,7 +1428,7 @@ class LibrePodsService: Service() {
+@@ -1155,7 +1431,7 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3587,7 +3590,7 @@ index b17f6d3..ff0a3b1 100644
          val disconnectedNotificationChannel = NotificationChannel(
              "foreground_service_status",
              getString(R.string.foreground_service_status),
-@@ -1190,10 +1463,12 @@ class LibrePodsService: Service() {
+@@ -1190,10 +1466,12 @@ class LibrePodsService: Service() {
              .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
              .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
  
@@ -3602,7 +3605,7 @@ index b17f6d3..ff0a3b1 100644
          }
      }
  
-@@ -1230,33 +1505,49 @@ class LibrePodsService: Service() {
+@@ -1230,33 +1508,49 @@ class LibrePodsService: Service() {
              val caseBattery =
                  device?.state?.value?.battery?.find { it.component == BatteryComponent.CASE }
  
@@ -3664,7 +3667,7 @@ index b17f6d3..ff0a3b1 100644
              )
              it.setViewVisibility(
                  R.id.case_charging_icon,
-@@ -1299,8 +1590,12 @@ class LibrePodsService: Service() {
+@@ -1299,8 +1593,12 @@ class LibrePodsService: Service() {
  
          Log.d(TAG, "earPresence: $old -> $new")
  
@@ -3847,26 +3850,17 @@ index c598e4d..83c5e10 100644
      </shape>
  </rotate>
 diff --git a/android/app/src/main/res/layout/battery_widget.xml b/android/app/src/main/res/layout/battery_widget.xml
-index 556d1a3..baf5dc9 100644
+index 556d1a3..8264992 100644
 --- a/android/app/src/main/res/layout/battery_widget.xml
 +++ b/android/app/src/main/res/layout/battery_widget.xml
-@@ -4,7 +4,7 @@
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:layout_margin="0dp"
--    android:padding="0dp"
-+    android:padding="2dp"
-     android:id="@+id/battery_widget"
-     android:theme="@style/Theme.LibrePods.AppWidgetContainer"
-     android:background="@drawable/bg_widget">
 @@ -26,10 +26,10 @@
              android:id="@+id/phone_battery_widget_container"
              android:orientation="vertical">
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="80dp"
-+                android:layout_height="80dp"
++                android:layout_width="86dp"
++                android:layout_height="86dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
@@ -3884,30 +3878,31 @@ index 556d1a3..baf5dc9 100644
                      android:src="@drawable/ic_smartphone"
                      android:tint="@color/white"
                      android:layout_gravity="center"
-@@ -72,7 +72,7 @@
+@@ -72,7 +72,8 @@
                  android:id="@+id/phone_battery_widget"
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="19sp"
++                android:textSize="22sp"
++                android:layout_marginTop="-8dp"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
                  android:gravity="center"
-@@ -88,10 +88,10 @@
+@@ -88,10 +89,10 @@
              android:gravity="center"
              android:orientation="vertical">
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="80dp"
-+                android:layout_height="80dp"
++                android:layout_width="86dp"
++                android:layout_height="86dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/left_battery_progress_background"
-@@ -122,8 +122,8 @@
+@@ -122,8 +123,8 @@
                      android:tint="@color/white"
                      tools:ignore="HardcodedText" />
                  <ImageView
@@ -3918,30 +3913,31 @@ index 556d1a3..baf5dc9 100644
                      android:src="@drawable/airpods_pro_left_notification"
                      android:tint="@color/white"
                      android:layout_gravity="center"
-@@ -134,7 +134,7 @@
+@@ -134,7 +135,8 @@
                  android:id="@+id/left_battery_widget"
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="19sp"
++                android:textSize="22sp"
++                android:layout_marginTop="-8dp"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
                  android:gravity="center"
-@@ -150,10 +150,10 @@
+@@ -150,10 +152,10 @@
              android:gravity="center"
              android:orientation="vertical">
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="80dp"
-+                android:layout_height="80dp"
++                android:layout_width="86dp"
++                android:layout_height="86dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/right_battery_progress_background"
-@@ -183,8 +183,8 @@
+@@ -183,8 +185,8 @@
                      android:tint="@color/white"
                      tools:ignore="HardcodedText" />
                  <ImageView
@@ -3952,30 +3948,31 @@ index 556d1a3..baf5dc9 100644
                      android:importantForAccessibility="no"
                      android:src="@drawable/airpods_pro_right_notification"
                      android:tint="@color/white"
-@@ -195,7 +195,7 @@
+@@ -195,7 +197,8 @@
                  android:id="@+id/right_battery_widget"
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="19sp"
++                android:textSize="22sp"
++                android:layout_marginTop="-8dp"
                  android:textFontWeight="300"
                  android:textColor="@color/white"
                  android:fontFamily="@font/inter"
-@@ -211,10 +211,10 @@
+@@ -211,10 +214,10 @@
              android:gravity="center"
              android:orientation="vertical">
              <FrameLayout
 -                android:layout_width="90dp"
 -                android:layout_height="90dp"
-+                android:layout_width="80dp"
-+                android:layout_height="80dp"
++                android:layout_width="86dp"
++                android:layout_height="86dp"
                  android:layout_margin="0dp"
 -                android:padding="6dp"
 +                android:padding="4dp"
                  android:layout_gravity="center">
                  <ProgressBar
                      android:id="@+id/case_battery_progress_background"
-@@ -244,8 +244,8 @@
+@@ -244,8 +247,8 @@
                      android:tint="@color/white"
                      tools:ignore="HardcodedText" />
                  <ImageView
@@ -3986,12 +3983,13 @@ index 556d1a3..baf5dc9 100644
                      android:importantForAccessibility="no"
                      android:src="@drawable/airpods_pro_case_notification"
                      android:tint="@color/white"
-@@ -256,7 +256,7 @@
+@@ -256,7 +259,8 @@
                  android:id="@+id/case_battery_widget"
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
 -                android:textSize="24sp"
-+                android:textSize="19sp"
++                android:textSize="22sp"
++                android:layout_marginTop="-8dp"
                  android:textColor="@color/white"
                  android:gravity="center"
                  android:fontFamily="@font/inter"
@@ -4882,7 +4880,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..fbfc4ee 100644
+index f068de3..a8cbd60 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4890,4 +4888,4 @@ index f068de3..fbfc4ee 100644
  patch=0
  stage=alpha
 -build=4
-+build=21
++build=22
