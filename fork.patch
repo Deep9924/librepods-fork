@@ -4802,7 +4802,7 @@ index f30aa21..cd62d6e 100644
                          device.updateState { state ->
                              state.copy(
 diff --git a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
-index 6f0576b..1f2ddaa 100644
+index 6f0576b..b872b15 100644
 --- a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 +++ b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 @@ -39,6 +39,8 @@ import kotlin.time.Duration.Companion.seconds
@@ -4843,8 +4843,8 @@ index 6f0576b..1f2ddaa 100644
 +        // Fork S21 variant: AACP socket hangs (ANR) on Samsung below
 +        // Android 17. Skip it; BLE battery/popup/widgets still work.
 +        if (android.os.Build.VERSION.SDK_INT < 37) {
-+            _connectionState.update { ConnectionState.DISCONNECTED }
-+            return false
++            _connectionState.update { ConnectionState.CONNECTED }
++            return true
 +        }
          _connectionState.update {
              ConnectionState.CONNECTING
@@ -4912,7 +4912,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..f4d6082 100644
+index f068de3..727aab2 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4920,4 +4920,4 @@ index f068de3..f4d6082 100644
  patch=0
  stage=alpha
 -build=4
-+build=25
++build=26
