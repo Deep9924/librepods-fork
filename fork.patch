@@ -4802,7 +4802,7 @@ index f30aa21..cd62d6e 100644
                          device.updateState { state ->
                              state.copy(
 diff --git a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
-index 6f0576b..b872b15 100644
+index 6f0576b..897f469 100644
 --- a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 +++ b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 @@ -39,6 +39,8 @@ import kotlin.time.Duration.Companion.seconds
@@ -4849,7 +4849,16 @@ index 6f0576b..b872b15 100644
          _connectionState.update {
              ConnectionState.CONNECTING
          }
-@@ -191,10 +201,22 @@ class AppleDevice(
+@@ -166,6 +176,8 @@ class AppleDevice(
+     }
+ 
+     override fun disconnect() {
++        // Fork S21: BLE-only, never flap the UI state on disconnect events.
++        if (android.os.Build.VERSION.SDK_INT < 37) return
+         _state.update {
+             it.copy(
+                 lastDisconnected = System.currentTimeMillis()
+@@ -191,10 +203,22 @@ class AppleDevice(
          }
      }
  
@@ -4912,7 +4921,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..727aab2 100644
+index f068de3..37a416d 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4920,4 +4929,4 @@ index f068de3..727aab2 100644
  patch=0
  stage=alpha
 -build=4
-+build=26
++build=27
