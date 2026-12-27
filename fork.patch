@@ -1250,7 +1250,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..62a73d7 100644
+index 99f98e2..245cdca 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -1291,25 +1291,35 @@ index 99f98e2..62a73d7 100644
  ) {
      val state = uiState.state
      val settings = uiState.settings
-@@ -267,7 +271,7 @@ fun AppleSettingsScreen(
+@@ -240,6 +244,9 @@ fun AppleSettingsScreen(
+             }
+         }
+ 
++        val unsupportedEnabled = androidx.compose.ui.platform.LocalContext.current
++            .getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE)
++            .getBoolean("unsupported_features", false)
+         LazyColumn(
+             modifier = Modifier.padding(horizontal = 16.dp),
+             horizontalAlignment = Alignment.CenterHorizontally
+@@ -267,7 +274,7 @@ fun AppleSettingsScreen(
              val hasHearingAidCapability = baseCapabilities.contains(BaseCapability.HEARING_AID)
              val hasPPECapability = baseCapabilities.contains(BaseCapability.PPE)
  
 -            if (hasHearingAidCapability || hasPPECapability) {
-+            if ((hasHearingAidCapability || hasPPECapability) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
++            if ((hasHearingAidCapability || hasPPECapability) && (android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled)) {
                  if (hasPPECapability || uiState.vendorIdHook) {
                      item(key = "spacer_hearing_health") {
                          Spacer(modifier = Modifier.height(24.dp))
-@@ -284,7 +288,7 @@ fun AppleSettingsScreen(
+@@ -284,7 +291,7 @@ fun AppleSettingsScreen(
                  }
              }
  
 -            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE)) {
-+            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
++            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE) && (android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled)) {
                  item(key = "spacer_noise") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -328,6 +332,7 @@ fun AppleSettingsScreen(
+@@ -328,6 +335,7 @@ fun AppleSettingsScreen(
  
                              LaunchedEffect(sliderValue) {
                                  snapshotFlow { sliderValue.floatValue }
@@ -1317,25 +1327,25 @@ index 99f98e2..62a73d7 100644
                                      .debounce(100.milliseconds)
                                      .collect { value ->
                                          setControlCommandInt(
-@@ -355,7 +360,7 @@ fun AppleSettingsScreen(
+@@ -355,7 +363,7 @@ fun AppleSettingsScreen(
                  }
              }
  
 -            if (metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8) {
-+            if ((android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false)) && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
++            if ((android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled) && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
                  item(key = "spacer_recording") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -369,7 +374,7 @@ fun AppleSettingsScreen(
+@@ -369,7 +377,7 @@ fun AppleSettingsScreen(
                  }
              }
  
 -            if (baseCapabilities.contains(BaseCapability.HRM)) {
-+            if (baseCapabilities.contains(BaseCapability.HRM) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
++            if (baseCapabilities.contains(BaseCapability.HRM) && (android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled)) {
                  val showAlertDisabledMessage = state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
                  item(key = "spacer_heart_rate") {
                      Spacer(modifier = Modifier.height(16.dp))
-@@ -384,7 +389,19 @@ fun AppleSettingsScreen(
+@@ -384,7 +392,19 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -1352,11 +1362,11 @@ index 99f98e2..62a73d7 100644
 +                )
 +            }
 +
-+            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
++            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && (android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled)) {
                  item(key = "spacer_press_hold") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -461,7 +478,7 @@ fun AppleSettingsScreen(
+@@ -461,7 +481,7 @@ fun AppleSettingsScreen(
                      adaptiveVolumeCapability = adaptiveVolumeCapability,
                      conversationAwarenessCapability = conversationAwarenessCapability,
                      loudSoundReductionCapability = loudSoundReductionCapability,
@@ -1365,7 +1375,7 @@ index 99f98e2..62a73d7 100644
                      adaptiveVolumeChecked = adaptiveVolumeChecked,
                      onAdaptiveVolumeCheckedChange = { checked ->
                          setControlCommandBoolean(
-@@ -492,7 +509,7 @@ fun AppleSettingsScreen(
+@@ -492,7 +512,7 @@ fun AppleSettingsScreen(
              item(key = "spacer_connection") { Spacer(modifier = Modifier.height(16.dp)) }
              item(key = "connection") {
                  ConnectionSettings(
@@ -1374,7 +1384,7 @@ index 99f98e2..62a73d7 100644
                      onAutomaticEarDetectionChanged = { enabled -> setControlCommandBoolean(ControlCommandIdentifier.EAR_DETECTION_CONFIG, enabled); updateSettings { it.copy(earDetectionEnabled = enabled) } },
                      automaticConnectionEnabled = state.controlStates[ControlCommandIdentifier.SMART_ROUTING_MODE]?.getOrNull(0) == 0x01.toByte(),
                      onAutomaticConnectionChanged = { setControlCommandBoolean(ControlCommandIdentifier.SMART_ROUTING_MODE, it) },
-@@ -562,7 +579,7 @@ fun AppleSettingsScreen(
+@@ -562,7 +582,7 @@ fun AppleSettingsScreen(
                  )
              }
  
@@ -1383,7 +1393,7 @@ index 99f98e2..62a73d7 100644
                  item(key = "spacer_off_listening") { Spacer(modifier = Modifier.height(16.dp)) }
                  item(key = "off_listening") {
                      val id = ControlCommandIdentifier.ALLOW_OFF_OPTION
-@@ -674,7 +691,8 @@ fun AppleSettingsScreenPreviewApple() {
+@@ -674,7 +694,8 @@ fun AppleSettingsScreenPreviewApple() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -1393,7 +1403,7 @@ index 99f98e2..62a73d7 100644
          )
      }
  }
-@@ -715,7 +733,8 @@ fun AppleSettingsScreenPreviewMaterial() {
+@@ -715,7 +736,8 @@ fun AppleSettingsScreenPreviewMaterial() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -4960,7 +4970,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..934e0e3 100644
+index f068de3..deb3b57 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4968,4 +4978,4 @@ index f068de3..934e0e3 100644
  patch=0
  stage=alpha
 -build=4
-+build=29
++build=30
