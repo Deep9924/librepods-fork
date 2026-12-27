@@ -1249,7 +1249,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..d375298 100644
+index 99f98e2..2f70deb 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -1290,6 +1290,24 @@ index 99f98e2..d375298 100644
  ) {
      val state = uiState.state
      val settings = uiState.settings
+@@ -267,7 +271,7 @@ fun AppleSettingsScreen(
+             val hasHearingAidCapability = baseCapabilities.contains(BaseCapability.HEARING_AID)
+             val hasPPECapability = baseCapabilities.contains(BaseCapability.PPE)
+ 
+-            if (hasHearingAidCapability || hasPPECapability) {
++            if ((hasHearingAidCapability || hasPPECapability) && android.os.Build.VERSION.SDK_INT >= 37) {
+                 if (hasPPECapability || uiState.vendorIdHook) {
+                     item(key = "spacer_hearing_health") {
+                         Spacer(modifier = Modifier.height(24.dp))
+@@ -284,7 +288,7 @@ fun AppleSettingsScreen(
+                 }
+             }
+ 
+-            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE)) {
++            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE) && android.os.Build.VERSION.SDK_INT >= 37) {
+                 item(key = "spacer_noise") {
+                     Spacer(modifier = Modifier.height(16.dp))
+                 }
 @@ -328,6 +332,7 @@ fun AppleSettingsScreen(
  
                              LaunchedEffect(sliderValue) {
@@ -1303,14 +1321,24 @@ index 99f98e2..d375298 100644
              }
  
 -            if (metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8) {
-+            if (metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
++            if (android.os.Build.VERSION.SDK_INT >= 37 && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
                  item(key = "spacer_recording") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -384,6 +389,18 @@ fun AppleSettingsScreen(
+@@ -369,7 +374,7 @@ fun AppleSettingsScreen(
                  }
              }
  
+-            if (baseCapabilities.contains(BaseCapability.HRM)) {
++            if (baseCapabilities.contains(BaseCapability.HRM) && android.os.Build.VERSION.SDK_INT >= 37) {
+                 val showAlertDisabledMessage = state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
+                 item(key = "spacer_heart_rate") {
+                     Spacer(modifier = Modifier.height(16.dp))
+@@ -384,7 +389,19 @@ fun AppleSettingsScreen(
+                 }
+             }
+ 
+-            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG)) {
 +            item(key = "spacer_extras") {
 +                Spacer(modifier = Modifier.height(16.dp))
 +            }
@@ -1323,9 +1351,10 @@ index 99f98e2..d375298 100644
 +                )
 +            }
 +
-             if (baseCapabilities.contains(BaseCapability.STEM_CONFIG)) {
++            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && android.os.Build.VERSION.SDK_INT >= 37) {
                  item(key = "spacer_press_hold") {
                      Spacer(modifier = Modifier.height(16.dp))
+                 }
 @@ -461,7 +478,7 @@ fun AppleSettingsScreen(
                      adaptiveVolumeCapability = adaptiveVolumeCapability,
                      conversationAwarenessCapability = conversationAwarenessCapability,
@@ -4921,7 +4950,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..37a416d 100644
+index f068de3..79113fd 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4929,4 +4958,4 @@ index f068de3..37a416d 100644
  patch=0
  stage=alpha
 -build=4
-+build=27
++build=28
