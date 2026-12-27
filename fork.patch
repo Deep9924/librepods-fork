@@ -122,10 +122,10 @@ index f98a06f..49cf237 100644
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/Extras.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/Extras.kt
 new file mode 100644
-index 0000000..4f695c7
+index 0000000..953e2bb
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/Extras.kt
-@@ -0,0 +1,662 @@
+@@ -0,0 +1,663 @@
 +package me.kavishdevar.librepods.extras
 +
 +import android.Manifest
@@ -191,6 +191,7 @@ index 0000000..4f695c7
 +    }
 +
 +    const val LEFT_BEHIND = "left_behind_alert"
++    const val UNSUPPORTED_FEATURES = "unsupported_features"
 +    const val LOW_BATTERY_ALERTS = "low_battery_alerts"
 +    const val CHARGED_ALERT = "charged_alert"
 +    const val PROFILE_NAVIGATION = "profile_navigation_transparency"
@@ -1249,7 +1250,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..2f70deb 100644
+index 99f98e2..62a73d7 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -1295,7 +1296,7 @@ index 99f98e2..2f70deb 100644
              val hasPPECapability = baseCapabilities.contains(BaseCapability.PPE)
  
 -            if (hasHearingAidCapability || hasPPECapability) {
-+            if ((hasHearingAidCapability || hasPPECapability) && android.os.Build.VERSION.SDK_INT >= 37) {
++            if ((hasHearingAidCapability || hasPPECapability) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
                  if (hasPPECapability || uiState.vendorIdHook) {
                      item(key = "spacer_hearing_health") {
                          Spacer(modifier = Modifier.height(24.dp))
@@ -1304,7 +1305,7 @@ index 99f98e2..2f70deb 100644
              }
  
 -            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE)) {
-+            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE) && android.os.Build.VERSION.SDK_INT >= 37) {
++            if (baseCapabilities.contains(BaseCapability.LISTENING_MODE) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
                  item(key = "spacer_noise") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
@@ -1321,7 +1322,7 @@ index 99f98e2..2f70deb 100644
              }
  
 -            if (metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8) {
-+            if (android.os.Build.VERSION.SDK_INT >= 37 && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
++            if ((android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false)) && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
                  item(key = "spacer_recording") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
@@ -1330,7 +1331,7 @@ index 99f98e2..2f70deb 100644
              }
  
 -            if (baseCapabilities.contains(BaseCapability.HRM)) {
-+            if (baseCapabilities.contains(BaseCapability.HRM) && android.os.Build.VERSION.SDK_INT >= 37) {
++            if (baseCapabilities.contains(BaseCapability.HRM) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
                  val showAlertDisabledMessage = state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
                  item(key = "spacer_heart_rate") {
                      Spacer(modifier = Modifier.height(16.dp))
@@ -1351,7 +1352,7 @@ index 99f98e2..2f70deb 100644
 +                )
 +            }
 +
-+            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && android.os.Build.VERSION.SDK_INT >= 37) {
++            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && (android.os.Build.VERSION.SDK_INT >= 37 || androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false))) {
                  item(key = "spacer_press_hold") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
@@ -1439,10 +1440,10 @@ index 4b246a1..6967a59 100644
                          val low =
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 new file mode 100644
-index 0000000..06dcdcc
+index 0000000..162c475
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
-@@ -0,0 +1,313 @@
+@@ -0,0 +1,322 @@
 +package me.kavishdevar.librepods.presentation.screens.apple
 +
 +import android.Manifest
@@ -1592,6 +1593,15 @@ index 0000000..06dcdcc
 +                label = "Left-behind alert",
 +                description = "Notify if they disconnect and don't reconnect within 45 seconds (not when put in the case).",
 +                key = ExtrasPrefs.LEFT_BEHIND,
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++
++            ToggleRow(
++                label = "Enable unsupported features",
++                description = "Noise control, press-and-hold, heart rate and recorder on devices below Android 17. May freeze the app (S21). Restart app after changing.",
++                key = ExtrasPrefs.UNSUPPORTED_FEATURES,
 +                default = false,
 +                refresh = refresh,
 +                onChanged = { bump() }
@@ -4831,7 +4841,7 @@ index f30aa21..cd62d6e 100644
                          device.updateState { state ->
                              state.copy(
 diff --git a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
-index 6f0576b..897f469 100644
+index 6f0576b..2ccb5fa 100644
 --- a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 +++ b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 @@ -39,6 +39,8 @@ import kotlin.time.Duration.Companion.seconds
@@ -4871,7 +4881,7 @@ index 6f0576b..897f469 100644
      override fun connect(): Boolean {
 +        // Fork S21 variant: AACP socket hangs (ANR) on Samsung below
 +        // Android 17. Skip it; BLE battery/popup/widgets still work.
-+        if (android.os.Build.VERSION.SDK_INT < 37) {
++        if (android.os.Build.VERSION.SDK_INT < 37 && !context.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE).getBoolean("unsupported_features", false)) {
 +            _connectionState.update { ConnectionState.CONNECTED }
 +            return true
 +        }
@@ -4950,7 +4960,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..79113fd 100644
+index f068de3..934e0e3 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4958,4 +4968,4 @@ index f068de3..79113fd 100644
  patch=0
  stage=alpha
 -build=4
-+build=28
++build=29
