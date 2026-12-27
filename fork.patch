@@ -1,5 +1,5 @@
 diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
-index e3ba094..3a7be00 100644
+index e3ba094..ca03f00 100644
 --- a/android/app/build.gradle.kts
 +++ b/android/app/build.gradle.kts
 @@ -77,7 +77,7 @@ android {
@@ -7,7 +7,7 @@ index e3ba094..3a7be00 100644
  
      defaultConfig {
 -        applicationId = "me.kavishdevar.librepods"
-+        applicationId = "me.kavishdevar.librepods.fork"
++        applicationId = "me.kavishdevar.librepods.fork.s21"
          targetSdk = 37
          versionCode = appVersionCode
          versionName = appVersionName
@@ -932,29 +932,10 @@ index 0000000..2201c62
 +    }
 +}
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/MainActivity.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/MainActivity.kt
-index 409eb9d..c2d7ea6 100644
+index 409eb9d..091a19b 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/MainActivity.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/MainActivity.kt
-@@ -75,6 +75,18 @@ class MainActivity: ComponentActivity() {
-     val appDataRepository by lazy { (application as LibrePodsApplication).appDataRepository }
- 
-     override fun onCreate(savedInstanceState: Bundle?) {
-+        // Fork: crash log to external files dir for device debugging.
-+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
-+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-+            try {
-+                val dir = getExternalFilesDir(null)
-+                java.io.File(dir, "crash.txt").writeText(
-+                    android.util.Log.getStackTraceString(error)
-+                )
-+            } catch (_: Exception) {
-+            }
-+            prevHandler?.uncaughtException(thread, error)
-+        }
-         super.onCreate(savedInstanceState)
-         enableEdgeToEdge()
- 
-@@ -96,7 +108,7 @@ class MainActivity: ComponentActivity() {
+@@ -96,7 +96,7 @@ class MainActivity: ComponentActivity() {
                  WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
              }
  
@@ -963,7 +944,7 @@ index 409eb9d..c2d7ea6 100644
                  if (settings.useHighestRefreshRate) {
                      val display = getSystemService(DisplayManager::class.java)
                          .getDisplay(Display.DEFAULT_DISPLAY)
-@@ -109,6 +121,10 @@ class MainActivity: ComponentActivity() {
+@@ -109,6 +109,10 @@ class MainActivity: ComponentActivity() {
                              preferredRefreshRate = it.refreshRate
                          }
                      }
@@ -4054,13 +4035,13 @@ index cc420c2..758df58 100644
                  android:textSize="12sp"
                  tools:ignore="NestedWeights" />
 diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
-index 4498a4f..ada1951 100644
+index 4498a4f..79ec181 100644
 --- a/android/app/src/main/res/values/strings.xml
 +++ b/android/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
  <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
 -    <string name="app_name" translatable="false">LibrePods</string>
-+    <string name="app_name" translatable="false">LibrePods Fork</string>
++    <string name="app_name" translatable="false">LibrePods S21</string>
      <string name="app_description">Liberate your AirPods from Apple\'s ecosystem.</string>
      <string name="app_widget_description">See your AirPods battery status right from your home screen!</string>
      <string name="accessibility">Accessibility</string>
@@ -4821,7 +4802,7 @@ index f30aa21..cd62d6e 100644
                          device.updateState { state ->
                              state.copy(
 diff --git a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
-index 6f0576b..4a19f61 100644
+index 6f0576b..1f2ddaa 100644
 --- a/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 +++ b/android/core/src/main/kotlin/me/kavishdevar/librepods/core/devices/AppleDevice.kt
 @@ -39,6 +39,8 @@ import kotlin.time.Duration.Companion.seconds
@@ -4855,7 +4836,20 @@ index 6f0576b..4a19f61 100644
      internal fun emitMicrophoneFrame(frame: MicrophoneFrame) {
          if (!_microphoneFrames.tryEmit(frame)) Log.w("AppleDevice", "mic frame buffer full, dropped ts=${frame.timestamp}")
      }
-@@ -191,10 +195,22 @@ class AppleDevice(
+@@ -139,6 +143,12 @@ class AppleDevice(
+     }
+ 
+     override fun connect(): Boolean {
++        // Fork S21 variant: AACP socket hangs (ANR) on Samsung below
++        // Android 17. Skip it; BLE battery/popup/widgets still work.
++        if (android.os.Build.VERSION.SDK_INT < 37) {
++            _connectionState.update { ConnectionState.DISCONNECTED }
++            return false
++        }
+         _connectionState.update {
+             ConnectionState.CONNECTING
+         }
+@@ -191,10 +201,22 @@ class AppleDevice(
          }
      }
  
@@ -4918,7 +4912,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..d9709ee 100644
+index f068de3..f4d6082 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -4926,4 +4920,4 @@ index f068de3..d9709ee 100644
  patch=0
  stage=alpha
 -build=4
-+build=24
++build=25
