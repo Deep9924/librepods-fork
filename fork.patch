@@ -953,10 +953,10 @@ index 0000000..2201c62
 +}
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt
 new file mode 100644
-index 0000000..3fb5c85
+index 0000000..69a97ac
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,53 @@
 +package me.kavishdevar.librepods.presentation.activities
 +
 +import android.app.Activity
@@ -973,6 +973,16 @@ index 0000000..3fb5c85
 +    override fun onCreate(savedInstanceState: Bundle?) {
 +        super.onCreate(savedInstanceState)
 +        overridePendingTransition(0, 0)
++        window.setDimAmount(0f)
++        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
++    }
++
++    override fun onResume() {
++        super.onResume()
++        if (!requested && !isFinishing) {
++            requested = true
++            requestAssistant(retry = true)
++        }
 +    }
 +
 +    override fun onEnterAnimationComplete() {
@@ -5124,7 +5134,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..acb59c7 100644
+index f068de3..a0e3383 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5132,4 +5142,4 @@ index f068de3..acb59c7 100644
  patch=0
  stage=alpha
 -build=4
-+build=32
++build=33
