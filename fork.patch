@@ -953,10 +953,10 @@ index 0000000..2201c62
 +}
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt
 new file mode 100644
-index 0000000..69a97ac
+index 0000000..e793773
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,55 @@
 +package me.kavishdevar.librepods.presentation.activities
 +
 +import android.app.Activity
@@ -974,6 +974,8 @@ index 0000000..69a97ac
 +        super.onCreate(savedInstanceState)
 +        overridePendingTransition(0, 0)
 +        window.setDimAmount(0f)
++        window.setLayout(1, 1)
++        window.setBackgroundDrawableResource(android.R.color.transparent)
 +        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
 +    }
 +
@@ -5134,7 +5136,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..a0e3383 100644
+index f068de3..0f124d3 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5142,4 +5144,4 @@ index f068de3..a0e3383 100644
  patch=0
  stage=alpha
 -build=4
-+build=33
++build=34
