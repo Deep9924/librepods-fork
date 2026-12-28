@@ -12,7 +12,7 @@ index e3ba094..3a7be00 100644
          versionCode = appVersionCode
          versionName = appVersionName
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 94bddb1..84bb554 100644
+index 94bddb1..a9a5494 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
 @@ -43,10 +43,9 @@
@@ -42,7 +42,7 @@ index 94bddb1..84bb554 100644
 +            android:excludeFromRecents="true"
 +            android:noHistory="true"
 +            android:taskAffinity=""
-+            android:theme="@android:style/Theme.Material.NoActionBar" />
++            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 +
 +<activity
              android:name=".presentation.activities.MainActivity"
@@ -953,10 +953,10 @@ index 0000000..2201c62
 +}
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt
 new file mode 100644
-index 0000000..55b7fb9
+index 0000000..3fb5c85
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/activities/AssistantActivity.kt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,43 @@
 +package me.kavishdevar.librepods.presentation.activities
 +
 +import android.app.Activity
@@ -969,6 +969,11 @@ index 0000000..55b7fb9
 +// assistant once visible; retries once if declined during transition.
 +class AssistantActivity : Activity() {
 +    private var requested = false
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        overridePendingTransition(0, 0)
++    }
 +
 +    override fun onEnterAnimationComplete() {
 +        super.onEnterAnimationComplete()
@@ -5119,7 +5124,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..fd710b8 100644
+index f068de3..acb59c7 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5127,4 +5132,4 @@ index f068de3..fd710b8 100644
  patch=0
  stage=alpha
 -build=4
-+build=31
++build=32
