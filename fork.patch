@@ -1330,7 +1330,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..245cdca 100644
+index 99f98e2..1952932 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -1399,6 +1399,15 @@ index 99f98e2..245cdca 100644
                  item(key = "spacer_noise") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
+@@ -310,7 +317,7 @@ fun AppleSettingsScreen(
+                 if (baseCapabilities.contains(BaseCapability.ADAPTIVE_AUDIO)) {
+                     item(key = "adaptive_strength") {
+                         AnimatedVisibility(
+-                            visible = state.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt() == 4 && design.system == DesignSystem.Material,
++                            visible = true,
+                             enter = remember {
+                                 fadeIn() + slideInVertically()
+                             },
 @@ -328,6 +335,7 @@ fun AppleSettingsScreen(
  
                              LaunchedEffect(sliderValue) {
@@ -1530,10 +1539,10 @@ index 4b246a1..6967a59 100644
                          val low =
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 new file mode 100644
-index 0000000..162c475
+index 0000000..1528fe0
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,343 @@
 +package me.kavishdevar.librepods.presentation.screens.apple
 +
 +import android.Manifest
@@ -1556,6 +1565,7 @@ index 0000000..162c475
 +import androidx.compose.material3.LinearProgressIndicator
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.OutlinedButton
++import androidx.compose.material3.Slider
 +import androidx.compose.material3.Switch
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
@@ -1771,6 +1781,26 @@ index 0000000..162c475
 +                    )
 +                }
 +            }
++
++            SectionTitle("Widget & conversation")
++            ToggleRow(
++                label = "Phone battery in widget",
++                description = "Show phone battery as first ring.",
++                key = "show_phone_battery_in_widget",
++                default = true,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            val deviceSettings by device.settings.collectAsState()
++            Text("Conversation Awareness volume: ${deviceSettings.conversationAwarenessReducedVolume.toInt()}%")
++            Slider(
++                value = deviceSettings.conversationAwarenessReducedVolume,
++                onValueChange = { v ->
++                    device.updateSettings { it.copy(conversationAwarenessReducedVolume = v) }
++                },
++                valueRange = 0f..100f
++            )
++            Text("How low music drops while you talk. Lower = quieter.")
 +
 +            SectionTitle("Custom stem actions")
 +            Text("Runs in addition to the normal press action. Long-press is the safest one to repurpose.")
@@ -3097,7 +3127,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..0ffb137 100644
+index b17f6d3..59252f4 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -43,6 +43,10 @@ import kotlinx.coroutines.SupervisorJob
@@ -3811,7 +3841,7 @@ index b17f6d3..0ffb137 100644
          val disconnectedNotificationChannel = NotificationChannel(
              "foreground_service_status",
              getString(R.string.foreground_service_status),
-@@ -1190,10 +1520,12 @@ class LibrePodsService: Service() {
+@@ -1190,19 +1520,21 @@ class LibrePodsService: Service() {
              .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
              .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
  
@@ -3826,6 +3856,17 @@ index b17f6d3..0ffb137 100644
          }
      }
  
+     fun updateWidgets() {
+         // TODO: Room
+         val widgetMobileBatteryEnabled = getSharedPreferences(
+-            "settings",
++            "librepods_extras",
+             MODE_PRIVATE
+-        ).getBoolean("show_phone_battery_in_widget", false)
++        ).getBoolean("show_phone_battery_in_widget", true)
+ 
+         val appWidgetManager = AppWidgetManager.getInstance(this)
+         val componentName = ComponentName(this, BatteryWidget::class.java)
 @@ -1230,33 +1562,49 @@ class LibrePodsService: Service() {
              val caseBattery =
                  device?.state?.value?.battery?.find { it.component == BatteryComponent.CASE }
@@ -5155,7 +5196,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..e41af2a 100644
+index f068de3..d4aeb4b 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5163,4 +5204,4 @@ index f068de3..e41af2a 100644
  patch=0
  stage=alpha
 -build=4
-+build=37
++build=38
