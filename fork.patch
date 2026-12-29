@@ -1550,7 +1550,7 @@ index 4b246a1..6967a59 100644
                          val low =
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 new file mode 100644
-index 0000000..4974992
+index 0000000..7464495
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 @@ -0,0 +1,350 @@
@@ -1806,7 +1806,7 @@ index 0000000..4974992
 +                        context.startForegroundService(
 +                            Intent(context, me.kavishdevar.librepods.services.LibrePodsService::class.java)
 +                        )
-+                    } catch (_: Exception) {}                    )
++                    } catch (_: Exception) {}
 +                }
 +            )
 +            val deviceSettings by device.settings.collectAsState()
@@ -5218,7 +5218,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..761a56d 100644
+index f068de3..68480f7 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5226,4 +5226,4 @@ index f068de3..761a56d 100644
  patch=0
  stage=alpha
 -build=4
-+build=39
++build=40
