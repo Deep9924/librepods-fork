@@ -141,10 +141,10 @@ index f98a06f..49cf237 100644
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/Extras.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/Extras.kt
 new file mode 100644
-index 0000000..953e2bb
+index 0000000..92c293d
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/extras/Extras.kt
-@@ -0,0 +1,663 @@
+@@ -0,0 +1,698 @@
 +package me.kavishdevar.librepods.extras
 +
 +import android.Manifest
@@ -575,6 +575,41 @@ index 0000000..953e2bb
 +            "Could not open voice assistant",
 +            android.widget.Toast.LENGTH_LONG
 +        ).show()
++    }
++
++    fun listenForName(context: Context) {
++        android.os.Handler(android.os.Looper.getMainLooper()).post {
++            try {
++                if (!android.speech.SpeechRecognizer.isRecognitionAvailable(context)) return@post
++                val recognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(context)
++                recognizer.setRecognitionListener(object : android.speech.RecognitionListener {
++                    override fun onResults(results: android.os.Bundle?) {
++                        val texts = results?.getStringArrayList(
++                            android.speech.SpeechRecognizer.RESULTS_RECOGNITION
++                        ).orEmpty()
++                        if (texts.any { it.contains("deep", ignoreCase = true) }) {
++                            notify(context, 9911, "Name recognized", "Someone called your name.")
++                        }
++                        recognizer.destroy()
++                    }
++                    override fun onError(error: Int) { recognizer.destroy() }
++                    override fun onReadyForSpeech(params: android.os.Bundle?) {}
++                    override fun onBeginningOfSpeech() {}
++                    override fun onRmsChanged(rmsdB: Float) {}
++                    override fun onBufferReceived(buffer: ByteArray?) {}
++                    override fun onEndOfSpeech() {}
++                    override fun onPartialResults(partialResults: android.os.Bundle?) {}
++                    override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
++                })
++                recognizer.startListening(
++                    Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
++                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
++                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
++                        putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
++                    }
++                )
++            } catch (_: Exception) {}
++        }
 +    }
 +
 +    fun launchTranslate(context: Context) {
@@ -1550,10 +1585,10 @@ index 4b246a1..6967a59 100644
                          val low =
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 new file mode 100644
-index 0000000..699e8e2
+index 0000000..8e0ce50
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
-@@ -0,0 +1,358 @@
+@@ -0,0 +1,375 @@
 +package me.kavishdevar.librepods.presentation.screens.apple
 +
 +import android.Manifest
@@ -1823,6 +1858,23 @@ index 0000000..699e8e2
 +                label = "Single bud = Digital Assistant",
 +                description = "One bud in ear: long press opens assistant. Both in: your selected actions.",
 +                key = "single_bud_assistant",
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++
++            ToggleRow(
++                label = "Pause when falling asleep",
++                description = "Head still 10 minutes while playing pauses media.",
++                key = "sleep_pause",
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            ToggleRow(
++                label = "Name recognition",
++                description = "Listen for 'Deep' and alert. Uses microphone, battery heavy.",
++                key = "name_recognition",
 +                default = false,
 +                refresh = refresh,
 +                onChanged = { bump() }
@@ -3153,7 +3205,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..1a6c14d 100644
+index b17f6d3..05b548e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -43,6 +43,10 @@ import kotlinx.coroutines.SupervisorJob
@@ -3475,15 +3527,17 @@ index b17f6d3..1a6c14d 100644
                  Log.i(TAG, "Apple device detected: ${bluetoothDevice.address.redactMac()}")
                  AppleDevice(
                      context = this,
-@@ -559,6 +765,7 @@ class LibrePodsService: Service() {
+@@ -559,6 +765,9 @@ class LibrePodsService: Service() {
                  observeAppleSettings(device)
                  observeAppleMetadata(device)
                  observeAppleMicrophoneFrames(device)
 +                observeLongPress(device)
++                observeSleepPause(device)
++                observeNameRecognition(device)
              }
          }
  
-@@ -572,6 +779,8 @@ class LibrePodsService: Service() {
+@@ -572,6 +781,8 @@ class LibrePodsService: Service() {
              var previousConnectionState = ConnectionState.DISCONNECTED
              device.connectionState.collect { state ->
                  if (proximityCardWindow.isVisible) proximityCardWindow.updateConnectionState(state == ConnectionState.CONNECTED)
@@ -3492,7 +3546,7 @@ index b17f6d3..1a6c14d 100644
  
                  if (previousConnectionState == ConnectionState.DISCONNECTED && state == ConnectionState.AVAILABLE) {
                      when (device) {
-@@ -596,14 +805,16 @@ class LibrePodsService: Service() {
+@@ -596,14 +807,16 @@ class LibrePodsService: Service() {
      }
  
      fun observeAppSettings(): Job {
@@ -3512,7 +3566,7 @@ index b17f6d3..1a6c14d 100644
                      bleManager.updateScanMode(settings.bleScanMode)
                  }
  
-@@ -613,13 +824,128 @@ class LibrePodsService: Service() {
+@@ -613,13 +826,170 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3587,6 +3641,48 @@ index b17f6d3..1a6c14d 100644
 +        }
 +    }
 +
++    private fun observeSleepPause(device: AppleDevice) = serviceCoroutineScope.launch {
++        var lastMoveMs = System.currentTimeMillis()
++        var lastQ: FloatArray? = null
++        while (true) {
++            kotlinx.coroutines.delay(5000)
++            val prefs = getSharedPreferences("librepods_extras", MODE_PRIVATE)
++            if (!prefs.getBoolean("sleep_pause", false) ||
++                device.connectionState.value != ConnectionState.CONNECTED) {
++                lastMoveMs = System.currentTimeMillis(); continue
++            }
++            device.startHeadTracking()
++            val q = me.kavishdevar.librepods.core.utils.HeadTracking.headQuaternion.value
++            val prev = lastQ
++            if (prev == null || q.indices.any { kotlin.math.abs(q[it] - prev[it]) > 0.02f }) {
++                lastMoveMs = System.currentTimeMillis()
++            }
++            lastQ = q.copyOf()
++            val audio = getSystemService(android.media.AudioManager::class.java)
++            if (audio.isMusicActive && System.currentTimeMillis() - lastMoveMs > 600_000) {
++                audio.dispatchMediaKeyEvent(
++                    android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE)
++                )
++                audio.dispatchMediaKeyEvent(
++                    android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE)
++                )
++                lastMoveMs = System.currentTimeMillis()
++            }
++        }
++    }
++
++    private fun observeNameRecognition(device: AppleDevice) = serviceCoroutineScope.launch {
++        while (true) {
++            kotlinx.coroutines.delay(3000)
++            val prefs = getSharedPreferences("librepods_extras", MODE_PRIVATE)
++            if (!prefs.getBoolean("name_recognition", false) ||
++                device.connectionState.value != ConnectionState.CONNECTED) continue
++            // One recognition pass per loop via ExtrasManager helper.
++            ExtrasManager.listenForName(this@LibrePodsService)
++            kotlinx.coroutines.delay(8000)
++        }
++    }
++
      fun observeAppleState(device: AppleDevice) {
 +        // Fork extras: custom stem-press actions.
 +        serviceCoroutineScope.launch {
@@ -3641,7 +3737,7 @@ index b17f6d3..1a6c14d 100644
                  if (state.aacpPackets != previousState.aacpPackets) {
                      if (!appDataRepository.state.value.hasConnectedToAACP) {
                          appDataRepository.updateState { it.copy(hasConnectedToAACP = true) }
-@@ -629,11 +955,13 @@ class LibrePodsService: Service() {
+@@ -629,11 +999,13 @@ class LibrePodsService: Service() {
                      }
                  }
  
@@ -3657,7 +3753,7 @@ index b17f6d3..1a6c14d 100644
                              }
                          }
  
-@@ -642,8 +970,8 @@ class LibrePodsService: Service() {
+@@ -642,8 +1014,8 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3668,7 +3764,7 @@ index b17f6d3..1a6c14d 100644
                              if (appDataRepository.settings.value.proximityCardSettings.requireBothBudsInCase) {
                                  val leftInCase = state.componentState.find { it.component == DeviceComponent.LEFT }?.status == ComponentStatus.IN_CASE ||
                                      state.battery.find { it.component == BatteryComponent.LEFT }?.status == BatteryStatus.CHARGING ||
-@@ -677,7 +1005,7 @@ class LibrePodsService: Service() {
+@@ -677,7 +1049,7 @@ class LibrePodsService: Service() {
                              }
                          } else proximityCardWindow.close()
                      }
@@ -3677,7 +3773,7 @@ index b17f6d3..1a6c14d 100644
                          Log.i(
                              TAG,
                              "capabilities changed for device ${device.macAddress.toRedactedString()}"
-@@ -689,7 +1017,7 @@ class LibrePodsService: Service() {
+@@ -689,7 +1061,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3686,7 +3782,7 @@ index b17f6d3..1a6c14d 100644
                          Log.i(
                              TAG,
                              "battery state changed for device ${device.macAddress.toRedactedString()}"
-@@ -701,20 +1029,9 @@ class LibrePodsService: Service() {
+@@ -701,20 +1073,9 @@ class LibrePodsService: Service() {
  
                          if (islandWindow.isVisible) {
                              Log.d(TAG, "updating island window")
@@ -3710,7 +3806,7 @@ index b17f6d3..1a6c14d 100644
                          }
  
                          if (proximityCardWindow.isVisible) proximityCardWindow.updateBatteries(state.battery)
-@@ -764,36 +1081,21 @@ class LibrePodsService: Service() {
+@@ -764,36 +1125,21 @@ class LibrePodsService: Service() {
                          ) */
                      }
  
@@ -3751,7 +3847,7 @@ index b17f6d3..1a6c14d 100644
                          Log.i(
                              TAG,
                              "control states changed for device ${device.macAddress.toRedactedString()}"
-@@ -808,7 +1110,7 @@ class LibrePodsService: Service() {
+@@ -808,7 +1154,7 @@ class LibrePodsService: Service() {
                          updateDeviceNotification(device = device)
                      }
  
@@ -3760,7 +3856,7 @@ index b17f6d3..1a6c14d 100644
                          Log.i(
                              TAG,
                              "conversation awareness state changed for device ${device.macAddress.toRedactedString()}"
-@@ -820,7 +1122,9 @@ class LibrePodsService: Service() {
+@@ -820,7 +1166,9 @@ class LibrePodsService: Service() {
  
                          when (state.conversationAwarenessState) {
                              1 -> {
@@ -3771,7 +3867,7 @@ index b17f6d3..1a6c14d 100644
                                  MediaController.setVolume(
                                      deviceSettings.conversationAwarenessVolume.toInt()
                                  )
-@@ -844,7 +1148,7 @@ class LibrePodsService: Service() {
+@@ -844,7 +1192,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3780,7 +3876,7 @@ index b17f6d3..1a6c14d 100644
                          state.currentHeartRate?.let { heartRateSample ->
                              Log.i(
                                  TAG,
-@@ -863,7 +1167,7 @@ class LibrePodsService: Service() {
+@@ -863,7 +1211,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -3789,7 +3885,7 @@ index b17f6d3..1a6c14d 100644
                          Log.i(
                              TAG,
                              "recording state changed for device ${device.macAddress.toRedactedString()}"
-@@ -885,7 +1189,6 @@ class LibrePodsService: Service() {
+@@ -885,7 +1233,6 @@ class LibrePodsService: Service() {
                          } else {
                              Log.w(TAG, "Recording state changed but no action taken. previous: ${previousState.recordingState}, current: ${state.recordingState}")
                          }
@@ -3797,7 +3893,7 @@ index b17f6d3..1a6c14d 100644
                  }
                  previousState = state
              }
-@@ -957,6 +1260,23 @@ class LibrePodsService: Service() {
+@@ -957,6 +1304,23 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3821,7 +3917,7 @@ index b17f6d3..1a6c14d 100644
      fun showIsland(
          device: Device<*, *, *>,
          type: IslandType = IslandType.CONNECTED,
-@@ -981,16 +1301,17 @@ class LibrePodsService: Service() {
+@@ -981,16 +1345,17 @@ class LibrePodsService: Service() {
                  }
  
                  if (settings.showIslandPopup) {
@@ -3843,7 +3939,7 @@ index b17f6d3..1a6c14d 100644
  
                      islandWindow.show(
                          name = metadata.name,
-@@ -1063,7 +1384,24 @@ class LibrePodsService: Service() {
+@@ -1063,7 +1428,24 @@ class LibrePodsService: Service() {
                          NotificationCompat.Builder(this, "device_${device.macAddress}")
                              .setSmallIcon(R.drawable.ic_airpods)
                              .setContentTitle(device.metadata.value.name)
@@ -3869,7 +3965,7 @@ index b17f6d3..1a6c14d 100644
                              .setContentIntent(pendingIntent)
                              .setCategory(Notification.CATEGORY_STATUS)
                              .setPriority(NotificationCompat.PRIORITY_LOW)
-@@ -1155,7 +1493,7 @@ class LibrePodsService: Service() {
+@@ -1155,7 +1537,7 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -3878,7 +3974,7 @@ index b17f6d3..1a6c14d 100644
          val disconnectedNotificationChannel = NotificationChannel(
              "foreground_service_status",
              getString(R.string.foreground_service_status),
-@@ -1190,19 +1528,21 @@ class LibrePodsService: Service() {
+@@ -1190,19 +1572,21 @@ class LibrePodsService: Service() {
              .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
              .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
  
@@ -3904,7 +4000,7 @@ index b17f6d3..1a6c14d 100644
  
          val appWidgetManager = AppWidgetManager.getInstance(this)
          val componentName = ComponentName(this, BatteryWidget::class.java)
-@@ -1230,33 +1570,49 @@ class LibrePodsService: Service() {
+@@ -1230,33 +1614,49 @@ class LibrePodsService: Service() {
              val caseBattery =
                  device?.state?.value?.battery?.find { it.component == BatteryComponent.CASE }
  
@@ -3966,7 +4062,7 @@ index b17f6d3..1a6c14d 100644
              )
              it.setViewVisibility(
                  R.id.case_charging_icon,
-@@ -1299,8 +1655,12 @@ class LibrePodsService: Service() {
+@@ -1299,8 +1699,12 @@ class LibrePodsService: Service() {
  
          Log.d(TAG, "earPresence: $old -> $new")
  
@@ -5233,7 +5329,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..86c82c4 100644
+index f068de3..a774fbf 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5241,4 +5337,4 @@ index f068de3..86c82c4 100644
  patch=0
  stage=alpha
 -build=4
-+build=41
++build=42
