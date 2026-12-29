@@ -2613,7 +2613,7 @@ index dd42da9..e7a1bbf 100644
              caseBatteryText
          } else {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/widgets/NoiseControlWidget.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/widgets/NoiseControlWidget.kt
-index eb4faa5..bb3d3e2 100644
+index eb4faa5..f26bd61 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/widgets/NoiseControlWidget.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/widgets/NoiseControlWidget.kt
 @@ -27,6 +27,7 @@ import android.content.Context
@@ -2624,7 +2624,7 @@ index eb4faa5..bb3d3e2 100644
  import me.kavishdevar.librepods.services.LibrePodsService
  import kotlin.io.encoding.ExperimentalEncodingApi
  
-@@ -39,52 +40,39 @@ class NoiseControlWidget : AppWidgetProvider() {
+@@ -39,52 +40,42 @@ class NoiseControlWidget : AppWidgetProvider() {
          for (appWidgetId in appWidgetIds) {
              val views = RemoteViews(context.packageName, R.layout.listening_mode_widget)
  
@@ -2651,10 +2651,14 @@ index eb4faa5..bb3d3e2 100644
 +            // (EXTRA_APPWIDGET_ID); action/extra keys must match
 +            // LibrePodsService.onStartCommand exactly.
 +            val buttons = listOf(
-+                R.id.widget_off_button to 1,
-+                R.id.widget_anc_button to 2,
-+                R.id.widget_transparency_button to 3,
-+                R.id.widget_adaptive_button to 4
++                Triple(R.id.widget_off_button, 1,
++                    R.drawable.shape_widget_button_start to R.drawable.shape_widget_button_start_checked),
++                Triple(R.id.widget_transparency_button, 3,
++                    R.drawable.shape_widget_button_middle to R.drawable.shape_widget_button_middle_checked),
++                Triple(R.id.widget_adaptive_button, 4,
++                    R.drawable.shape_widget_button_middle to R.drawable.shape_widget_button_middle_checked),
++                Triple(R.id.widget_anc_button, 2,
++                    R.drawable.shape_widget_button_end to R.drawable.shape_widget_button_end_checked)
              )
 -            views.setOnClickPendingIntent(
 -                R.id.widget_transparency_button,
@@ -2665,11 +2669,10 @@ index eb4faa5..bb3d3e2 100644
 -                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 +            val activeMode = context.getSharedPreferences("librepods_extras", Context.MODE_PRIVATE)
 +                .getInt("last_listening_mode", -1)
-+            for ((viewId, mode) in buttons) {
++            for ((viewId, mode, drawables) in buttons) {
 +                views.setInt(
 +                    viewId, "setBackgroundResource",
-+                    if (mode == activeMode) R.drawable.bg_widget_button_selected
-+                    else R.drawable.bg_widget_button
++                    if (mode == activeMode) drawables.second else drawables.first
                  )
 -            )
 -            views.setOnClickPendingIntent(
@@ -5329,7 +5332,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..a774fbf 100644
+index f068de3..694c6ac 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5337,4 +5340,4 @@ index f068de3..a774fbf 100644
  patch=0
  stage=alpha
 -build=4
-+build=42
++build=43
