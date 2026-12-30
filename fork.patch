@@ -3222,7 +3222,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..79b11fc 100644
+index b17f6d3..6e66527 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -43,6 +43,10 @@ import kotlinx.coroutines.SupervisorJob
@@ -3859,7 +3859,7 @@ index b17f6d3..79b11fc 100644
                          Log.i(
                              TAG,
                              "conversation awareness state changed for device ${device.macAddress.toRedactedString()}"
-@@ -820,7 +1152,9 @@ class LibrePodsService: Service() {
+@@ -820,9 +1152,11 @@ class LibrePodsService: Service() {
  
                          when (state.conversationAwarenessState) {
                              1 -> {
@@ -3868,8 +3868,11 @@ index b17f6d3..79b11fc 100644
 +                                    deviceSettings.conversationAwarenessPauseMusicEnabled
 +                                )
                                  MediaController.setVolume(
-                                     deviceSettings.conversationAwarenessVolume.toInt()
+-                                    deviceSettings.conversationAwarenessVolume.toInt()
++                                    deviceSettings.conversationAwarenessReducedVolume.toInt()
                                  )
+                             }
+ 
 @@ -844,7 +1178,7 @@ class LibrePodsService: Service() {
                          }
                      }
@@ -5349,7 +5352,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..3b76a7a 100644
+index f068de3..9f30e80 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5357,4 +5360,4 @@ index f068de3..3b76a7a 100644
  patch=0
  stage=alpha
 -build=4
-+build=45
++build=46
