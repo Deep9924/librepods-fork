@@ -1365,7 +1365,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..728b9f8 100644
+index 99f98e2..991b154 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -1519,7 +1519,29 @@ index 99f98e2..728b9f8 100644
                      onAutomaticEarDetectionChanged = { enabled -> setControlCommandBoolean(ControlCommandIdentifier.EAR_DETECTION_CONFIG, enabled); updateSettings { it.copy(earDetectionEnabled = enabled) } },
                      automaticConnectionEnabled = state.controlStates[ControlCommandIdentifier.SMART_ROUTING_MODE]?.getOrNull(0) == 0x01.toByte(),
                      onAutomaticConnectionChanged = { setControlCommandBoolean(ControlCommandIdentifier.SMART_ROUTING_MODE, it) },
-@@ -562,7 +586,7 @@ fun AppleSettingsScreen(
+@@ -532,6 +556,21 @@ fun AppleSettingsScreen(
+                         enabled = uiState.isPremium
+                     )
+                 }
++                item(key = "sleep_test") {
++                    val ctx = androidx.compose.ui.platform.LocalContext.current
++                    StyledListItem(
++                        contentText = "Test sleep pause",
++                        onClick = {
++                            val audio = ctx.getSystemService(android.media.AudioManager::class.java)
++                            audio.dispatchMediaKeyEvent(
++                                android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE)
++                            )
++                            audio.dispatchMediaKeyEvent(
++                                android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE)
++                            )
++                        }
++                    )
++                }
+             }
+ 
+             if (baseCapabilities.contains(BaseCapability.HEAD_GESTURES)) {
+@@ -562,7 +601,7 @@ fun AppleSettingsScreen(
                  )
              }
  
@@ -1528,7 +1550,7 @@ index 99f98e2..728b9f8 100644
                  item(key = "spacer_off_listening") { Spacer(modifier = Modifier.height(16.dp)) }
                  item(key = "off_listening") {
                      val id = ControlCommandIdentifier.ALLOW_OFF_OPTION
-@@ -674,7 +698,8 @@ fun AppleSettingsScreenPreviewApple() {
+@@ -674,7 +713,8 @@ fun AppleSettingsScreenPreviewApple() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -1538,7 +1560,7 @@ index 99f98e2..728b9f8 100644
          )
      }
  }
-@@ -715,7 +740,8 @@ fun AppleSettingsScreenPreviewMaterial() {
+@@ -715,7 +755,8 @@ fun AppleSettingsScreenPreviewMaterial() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -5327,7 +5349,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..32c2e16 100644
+index f068de3..3b76a7a 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5335,4 +5357,4 @@ index f068de3..32c2e16 100644
  patch=0
  stage=alpha
 -build=4
-+build=44
++build=45
