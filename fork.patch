@@ -1185,7 +1185,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..5034b4c 100644
+index 16758cd..cca4958 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1232,7 +1232,31 @@ index 16758cd..5034b4c 100644
                                      }
  
                                      else -> {}
-@@ -423,11 +420,11 @@ fun IslandContent(
+@@ -267,22 +264,7 @@ fun IslandContent(
+                             },
+                             onLongPress = {
+                                 animationCoroutineScope.launch { scale.animateTo(0f) }
+-                                when (islandState) {
+-                                    IslandState.EXPANDED -> {
+-                                        if (!islandSettings.expandedOpenAppOnTap) openApp()
+-                                        else if (islandSettings.keepCompactVisible) changeState(
+-                                            IslandState.COMPACT,
+-                                            false
+-                                        )
+-                                    }
+-
+-                                    IslandState.COMPACT -> {
+-                                        if (!islandSettings.compactOpenAppOnTap) openApp()
+-                                        else changeState(IslandState.EXPANDED, true)
+-                                    }
+-
+-                                    else -> {}
+-                                }
++                                openApp()
+                             }
+                         )
+                     },
+@@ -423,11 +405,11 @@ fun IslandContent(
              }
  
              AnimatedVisibility(
@@ -5698,7 +5722,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..5c80f90 100644
+index f068de3..7c44b9b 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5706,4 +5730,4 @@ index f068de3..5c80f90 100644
  patch=0
  stage=alpha
 -build=4
-+build=52
++build=53
