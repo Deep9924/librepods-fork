@@ -1228,7 +1228,7 @@ index 16758cd..17c95fb 100644
                      .weight(1f)
              ) {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..a9b62e1 100644
+index 78ae9e0..9d21307 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -112,21 +112,30 @@ class IslandWindow(
@@ -1271,10 +1271,12 @@ index 78ae9e0..a9b62e1 100644
              val params = createLayoutParams(islandState)
              try {
                  lifecycleOwner?.start()
-@@ -239,6 +248,8 @@ class IslandWindow(
+@@ -238,7 +247,9 @@ class IslandWindow(
+             }
          }
  
-         islandState = forcedState?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
+-        islandState = forcedState?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
++        islandState = forcedState ?: IslandState.COMPACT
 +        updateWindowParams(islandState)
 +        composeView?.visibility = View.VISIBLE
  
@@ -5677,7 +5679,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..3cdd45f 100644
+index f068de3..a488a60 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5685,4 +5687,4 @@ index f068de3..3cdd45f 100644
  patch=0
  stage=alpha
 -build=4
-+build=50
++build=51
