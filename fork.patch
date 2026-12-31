@@ -1228,7 +1228,7 @@ index 16758cd..17c95fb 100644
                      .weight(1f)
              ) {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..fc499df 100644
+index 78ae9e0..a9b62e1 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -112,21 +112,30 @@ class IslandWindow(
@@ -1271,7 +1271,16 @@ index 78ae9e0..fc499df 100644
              val params = createLayoutParams(islandState)
              try {
                  lifecycleOwner?.start()
-@@ -262,6 +271,8 @@ class IslandWindow(
+@@ -239,6 +248,8 @@ class IslandWindow(
+         }
+ 
+         islandState = forcedState?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
++        updateWindowParams(islandState)
++        composeView?.visibility = View.VISIBLE
+ 
+         if (!keepOpen) resetTimer()
+     }
+@@ -262,6 +273,8 @@ class IslandWindow(
              WindowManager.LayoutParams.WRAP_CONTENT,
              windowType,
              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1280,7 +1289,7 @@ index 78ae9e0..fc499df 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -285,6 +296,16 @@ class IslandWindow(
+@@ -285,6 +298,16 @@ class IslandWindow(
              setViewTreeSavedStateRegistryOwner(lifecycleOwner)
              setViewTreeViewModelStoreOwner(lifecycleOwner)
  
@@ -5668,7 +5677,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..b52747d 100644
+index f068de3..3cdd45f 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5676,4 +5685,4 @@ index f068de3..b52747d 100644
  patch=0
  stage=alpha
 -build=4
-+build=49
++build=50
