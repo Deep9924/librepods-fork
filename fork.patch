@@ -1186,7 +1186,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..1e27cd4 100644
+index 16758cd..32440c9 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1252,6 +1252,15 @@ index 16758cd..1e27cd4 100644
                              true
                          )
                      }
+@@ -239,7 +246,7 @@ fun IslandContent(
+             Row(
+                 modifier = Modifier
+                     .fillMaxWidth()
+-                    .weight(1f)
++                    .requiredHeight(with(density) { islandSettings.expandedHeight.toDp() } - 32.dp)
+                     .pointerInput(islandState) {
+                         detectTapGestures(
+                             onPress = {
 @@ -250,16 +257,11 @@ fun IslandContent(
                              onTap = {
                                  when (islandState) {
@@ -5773,7 +5782,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..4b9e928 100644
+index f068de3..70de0ac 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5781,4 +5790,4 @@ index f068de3..4b9e928 100644
  patch=0
  stage=alpha
 -build=4
-+build=56
++build=57
