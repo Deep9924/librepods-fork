@@ -1119,7 +1119,7 @@ index 79cf3a1..af00551 100644
              if (adaptiveVolumeCapability) {
                  styledToggle(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-index 7f86743..d04face 100644
+index 7f86743..deb26c1 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 @@ -115,7 +115,8 @@ fun NoiseControlSettings(
@@ -1137,7 +1137,7 @@ index 7f86743..d04face 100644
                                      bitmap = ImageBitmap.imageResource(iconRes),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(42.dp),
-+                                    modifier = Modifier.size(if (showLabels) 42.dp else iconSize.dp),
++                                    modifier = Modifier.size(48.dp),
                                      tint = if (selectedMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                  )
                              }
@@ -1146,7 +1146,7 @@ index 7f86743..d04face 100644
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(36.dp),
-+                                    modifier = Modifier.size(if (showLabels) 36.dp else iconSize.dp),
++                                    modifier = Modifier.size(48.dp),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
@@ -1155,7 +1155,7 @@ index 7f86743..d04face 100644
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(if (showLabels) 36.dp else iconSize.dp),
++                                        .size(48.dp),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
@@ -1164,7 +1164,7 @@ index 7f86743..d04face 100644
                                          contentDescription = null,
                                          modifier = Modifier
 -                                            .size(36.dp),
-+                                            .size(if (showLabels) 36.dp else iconSize.dp),
++                                            .size(48.dp),
                                          tint = MaterialTheme.colorScheme.onSurface,
                                      )
                                  }
@@ -1173,7 +1173,7 @@ index 7f86743..d04face 100644
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(if (showLabels) 36.dp else iconSize.dp),
++                                        .size(48.dp),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
@@ -1182,7 +1182,7 @@ index 7f86743..d04face 100644
                              contentDescription = null,
                              modifier = Modifier
 -                                .size(36.dp),
-+                                .size(if (showLabels) 36.dp else iconSize.dp),
++                                .size(48.dp),
                              tint = MaterialTheme.colorScheme.onSurface
                          )
                      }
@@ -2881,7 +2881,7 @@ index d78be15..2c0afb4 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..b0d29e4 100644
+index 0310ee8..d09dd37 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
@@ -2939,7 +2939,7 @@ index 0310ee8..b0d29e4 100644
                      value = islandSettings.expandedWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -182,6 +183,42 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -182,6 +183,30 @@ fun IslandExpandedSizeAndPositionScreen(
                      independent = true
                  )
  
@@ -2952,18 +2952,6 @@ index 0310ee8..b0d29e4 100644
 +                        )
 +                    },
 +                    valueRange = 0f..(screenHeight / 3f),
-+                    independent = true
-+                )
-+
-+                StyledSlider(
-+                    label = "Mode icon size (${islandSettings.modeIconSize.toInt()})",
-+                    value = islandSettings.modeIconSize,
-+                    onValueChange = {
-+                        updateIslandSettings(
-+                            islandSettings.copy(modeIconSize = it)
-+                        )
-+                    },
-+                    valueRange = 24f..64f,
 +                    independent = true
 +                )
 +
@@ -5939,7 +5927,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..7b70936 100644
+index f068de3..ab3ea1b 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5947,4 +5935,4 @@ index f068de3..7b70936 100644
  patch=0
  stage=alpha
 -build=4
-+build=61
++build=62
