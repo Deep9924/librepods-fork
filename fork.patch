@@ -96,15 +96,16 @@ index e8c64a8..3544d73 100644
  
      override fun restorePurchases() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-index 7b7010b..856f662 100644
+index 7b7010b..7e64fd8 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-@@ -8,9 +8,11 @@ data class IslandSettings(
+@@ -8,9 +8,12 @@ data class IslandSettings(
      val keepCompactVisible: Boolean = false,
  
      val showListeningModeControl: Boolean = false,
 +    val listeningModeButtonHeight: Float = 48f,
 +    val controlsExpandedHeight: Float = 340f,
++    val modeIconSize: Float = 48f,
  
 -    val expandedHeight: Float = 300f,
 -    val expandedWidth: Float = 800f,
@@ -113,7 +114,7 @@ index 7b7010b..856f662 100644
      val expandedBorderRadius: Float = 85f,
      val expandedBorderWidth: Float = 0f,
      val expandedBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
-@@ -26,7 +28,7 @@ data class IslandSettings(
+@@ -26,7 +29,7 @@ data class IslandSettings(
      val compactBorderRadius: Float = 100f,
      val compactBorderWidth: Float = 1f,
      val compactBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
@@ -1118,51 +1119,61 @@ index 79cf3a1..af00551 100644
              if (adaptiveVolumeCapability) {
                  styledToggle(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-index 7f86743..3d81be9 100644
+index 7f86743..952a556 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-@@ -413,7 +413,7 @@ fun NoiseControlSettings(
+@@ -115,7 +115,8 @@ fun NoiseControlSettings(
+     onNoiseControlModeChanged: (Int) -> Unit,
+     adaptiveStrength: Int = 0,
+     onAdaptiveStrengthChanged: (Int) -> Unit,
+-    showLabels: Boolean = true
++    showLabels: Boolean = true,
++    iconSize: Float = 48f
+ ) {
+     val design = LocalDesign.current
+ 
+@@ -413,7 +414,7 @@ fun NoiseControlSettings(
                                  Icon(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(36.dp),
-+                                    modifier = Modifier.size(if (showLabels) 36.dp else 48.dp),
++                                    modifier = Modifier.size(if (showLabels) 36.dp else iconSize.dp),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -445,7 +445,7 @@ fun NoiseControlSettings(
+@@ -445,7 +446,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_transparency),
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(if (showLabels) 36.dp else 48.dp),
++                                        .size(if (showLabels) 36.dp else iconSize.dp),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -522,7 +522,7 @@ fun NoiseControlSettings(
+@@ -522,7 +523,7 @@ fun NoiseControlSettings(
                                          bitmap = ImageBitmap.imageResource(R.drawable.ic_adaptive),
                                          contentDescription = null,
                                          modifier = Modifier
 -                                            .size(36.dp),
-+                                            .size(if (showLabels) 36.dp else 48.dp),
++                                            .size(if (showLabels) 36.dp else iconSize.dp),
                                          tint = MaterialTheme.colorScheme.onSurface,
                                      )
                                  }
-@@ -569,7 +569,7 @@ fun NoiseControlSettings(
+@@ -569,7 +570,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(if (showLabels) 36.dp else 48.dp),
++                                        .size(if (showLabels) 36.dp else iconSize.dp),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -738,7 +738,7 @@ fun NoiseControlSettings(
+@@ -738,7 +739,7 @@ fun NoiseControlSettings(
                              bitmap = it,
                              contentDescription = null,
                              modifier = Modifier
 -                                .size(36.dp),
-+                                .size(if (showLabels) 36.dp else 48.dp),
++                                .size(if (showLabels) 36.dp else iconSize.dp),
                              tint = MaterialTheme.colorScheme.onSurface
                          )
                      }
@@ -1235,7 +1246,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..32440c9 100644
+index 16758cd..71fb771 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1367,6 +1378,16 @@ index 16758cd..32440c9 100644
                      .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
                      .weight(1f)
              ) {
+@@ -442,7 +429,8 @@ fun IslandContent(
+                         onNoiseControlModeChanged = onNoiseControlModeChanged,
+                         adaptiveStrength = adaptiveStrength,
+                         onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
+-                        showLabels = false
++                        showLabels = false,
++                        iconSize = islandSettings.modeIconSize
+                     )
+                 }
+             }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 index 78ae9e0..4c6b857 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
@@ -2795,7 +2816,7 @@ index d78be15..8497b13 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..c35f7f5 100644
+index 0310ee8..d2a017d 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
@@ -2843,7 +2864,7 @@ index 0310ee8..c35f7f5 100644
                      value = islandSettings.expandedWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -182,6 +182,30 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -182,6 +182,42 @@ fun IslandExpandedSizeAndPositionScreen(
                      independent = true
                  )
  
@@ -2856,6 +2877,18 @@ index 0310ee8..c35f7f5 100644
 +                        )
 +                    },
 +                    valueRange = 0f..(screenHeight / 3f),
++                    independent = true
++                )
++
++                StyledSlider(
++                    label = "Mode icon size (${islandSettings.modeIconSize.toInt()})",
++                    value = islandSettings.modeIconSize,
++                    onValueChange = {
++                        updateIslandSettings(
++                            islandSettings.copy(modeIconSize = it)
++                        )
++                    },
++                    valueRange = 24f..64f,
 +                    independent = true
 +                )
 +
@@ -5831,7 +5864,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..98e64f7 100644
+index f068de3..2ed6495 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5839,4 +5872,4 @@ index f068de3..98e64f7 100644
  patch=0
  stage=alpha
 -build=4
-+build=58
++build=59
