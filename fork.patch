@@ -96,14 +96,15 @@ index e8c64a8..3544d73 100644
  
      override fun restorePurchases() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-index 7b7010b..e461426 100644
+index 7b7010b..856f662 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-@@ -8,9 +8,10 @@ data class IslandSettings(
+@@ -8,9 +8,11 @@ data class IslandSettings(
      val keepCompactVisible: Boolean = false,
  
      val showListeningModeControl: Boolean = false,
 +    val listeningModeButtonHeight: Float = 48f,
++    val controlsExpandedHeight: Float = 340f,
  
 -    val expandedHeight: Float = 300f,
 -    val expandedWidth: Float = 800f,
@@ -112,7 +113,7 @@ index 7b7010b..e461426 100644
      val expandedBorderRadius: Float = 85f,
      val expandedBorderWidth: Float = 0f,
      val expandedBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
-@@ -26,7 +27,7 @@ data class IslandSettings(
+@@ -26,7 +28,7 @@ data class IslandSettings(
      val compactBorderRadius: Float = 100f,
      val compactBorderWidth: Float = 1f,
      val compactBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
@@ -1185,7 +1186,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..4b51dab 100644
+index 16758cd..1e27cd4 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1215,7 +1216,25 @@ index 16758cd..4b51dab 100644
  
      val animWidth = remember { Animatable(0f) }
      val animHeight = remember { Animatable(islandSettings.compactHeight) }
-@@ -193,7 +198,7 @@ fun IslandContent(
+@@ -106,6 +111,8 @@ fun IslandContent(
+ 
+     LaunchedEffect(
+         islandState,
++        showControls,
++        islandSettings.controlsExpandedHeight,
+         islandSettings.expandedWidth,
+         islandSettings.expandedHeight,
+         islandSettings.compactWidth,
+@@ -116,7 +123,7 @@ fun IslandContent(
+         islandSettings.compactBorderWidth
+     ) {
+         val (targetW, targetH) = when (islandState) {
+-            IslandState.EXPANDED -> islandSettings.expandedWidth to islandSettings.expandedHeight
++            IslandState.EXPANDED -> islandSettings.expandedWidth to if (showControls) islandSettings.controlsExpandedHeight else islandSettings.expandedHeight
+             IslandState.COMPACT -> islandSettings.compactWidth to islandSettings.compactHeight
+             IslandState.CLOSE -> 0f to islandSettings.compactHeight
+         }
+@@ -193,7 +200,7 @@ fun IslandContent(
          }
      }
  
@@ -1224,7 +1243,7 @@ index 16758cd..4b51dab 100644
  
      val bottomAlign = islandSettings.expandedHeight - listeningModeControlHeight > 200f &&
          islandSettings.offsetY < 150f
-@@ -228,7 +233,7 @@ fun IslandContent(
+@@ -228,7 +235,7 @@ fun IslandContent(
                      detectVerticalDragGestures { _, dragAmount ->
                          if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
                          else changeState(
@@ -1233,7 +1252,7 @@ index 16758cd..4b51dab 100644
                              true
                          )
                      }
-@@ -250,16 +255,11 @@ fun IslandContent(
+@@ -250,16 +257,11 @@ fun IslandContent(
                              onTap = {
                                  when (islandState) {
                                      IslandState.EXPANDED -> {
@@ -1252,7 +1271,7 @@ index 16758cd..4b51dab 100644
                                      }
  
                                      else -> {}
-@@ -267,22 +267,7 @@ fun IslandContent(
+@@ -267,22 +269,7 @@ fun IslandContent(
                              },
                              onLongPress = {
                                  animationCoroutineScope.launch { scale.animateTo(0f) }
@@ -1276,7 +1295,7 @@ index 16758cd..4b51dab 100644
                              }
                          )
                      },
-@@ -423,11 +408,11 @@ fun IslandContent(
+@@ -423,11 +410,11 @@ fun IslandContent(
              }
  
              AnimatedVisibility(
@@ -1291,7 +1310,7 @@ index 16758cd..4b51dab 100644
                      .weight(1f)
              ) {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..3a419b6 100644
+index 78ae9e0..4c6b857 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -112,21 +112,30 @@ class IslandWindow(
@@ -1354,23 +1373,7 @@ index 78ae9e0..3a419b6 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -285,6 +298,15 @@ class IslandWindow(
-             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
-             setViewTreeViewModelStoreOwner(lifecycleOwner)
- 
-+            setOnTouchListener { _, event ->
-+                if (event.action == android.view.MotionEvent.ACTION_OUTSIDE &&
-+                    islandState == IslandState.EXPANDED) {
-+                    changeState(
-+                        IslandState.CLOSE
-+                    )
-+                    true
-+                } else false
-+            }
-             setContent {
-                 val darkTheme = when (currentAppSettings.nightMode) {
-                     NightTheme.Dark -> true
-@@ -338,12 +360,7 @@ class IslandWindow(
+@@ -338,14 +351,9 @@ class IslandWindow(
          autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
          autoCloseHandler = Handler(Looper.getMainLooper())
          autoCloseRunnable = Runnable {
@@ -1382,8 +1385,11 @@ index 78ae9e0..3a419b6 100644
 -            }
 +            close()
          }
-         autoCloseHandler?.postDelayed(autoCloseRunnable!!, 4500)
+-        autoCloseHandler?.postDelayed(autoCloseRunnable!!, 4500)
++        autoCloseHandler?.postDelayed(autoCloseRunnable!!, 8000)
      }
+ 
+     fun close() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
 index f6fae27..d497fd0 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
@@ -2731,7 +2737,7 @@ index d78be15..8497b13 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..69e2941 100644
+index 0310ee8..c35f7f5 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
@@ -2779,10 +2785,22 @@ index 0310ee8..69e2941 100644
                      value = islandSettings.expandedWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -182,6 +182,18 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -182,6 +182,30 @@ fun IslandExpandedSizeAndPositionScreen(
                      independent = true
                  )
  
++                StyledSlider(
++                    label = "Height with controls (${islandSettings.controlsExpandedHeight.toInt()})",
++                    value = islandSettings.controlsExpandedHeight,
++                    onValueChange = {
++                        updateIslandSettings(
++                            islandSettings.copy(controlsExpandedHeight = it)
++                        )
++                    },
++                    valueRange = 0f..(screenHeight / 3f),
++                    independent = true
++                )
++
 +                StyledSlider(
 +                    label = "Mode button height (${islandSettings.listeningModeButtonHeight.toInt()})",
 +                    value = islandSettings.listeningModeButtonHeight,
@@ -5755,7 +5773,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..df6c40a 100644
+index f068de3..4b9e928 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5763,4 +5781,4 @@ index f068de3..df6c40a 100644
  patch=0
  stage=alpha
 -build=4
-+build=55
++build=56
