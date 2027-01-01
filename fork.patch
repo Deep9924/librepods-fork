@@ -1185,7 +1185,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..e5483d0 100644
+index 16758cd..4b51dab 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1224,6 +1224,15 @@ index 16758cd..e5483d0 100644
  
      val bottomAlign = islandSettings.expandedHeight - listeningModeControlHeight > 200f &&
          islandSettings.offsetY < 150f
+@@ -228,7 +233,7 @@ fun IslandContent(
+                     detectVerticalDragGestures { _, dragAmount ->
+                         if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
+                         else changeState(
+-                            if (islandSettings.keepCompactVisible) IslandState.COMPACT else IslandState.CLOSE,
++                            IslandState.CLOSE,
+                             true
+                         )
+                     }
 @@ -250,16 +255,11 @@ fun IslandContent(
                              onTap = {
                                  when (islandState) {
@@ -1282,7 +1291,7 @@ index 16758cd..e5483d0 100644
                      .weight(1f)
              ) {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..6ff4b99 100644
+index 78ae9e0..3a419b6 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -112,21 +112,30 @@ class IslandWindow(
@@ -1345,7 +1354,7 @@ index 78ae9e0..6ff4b99 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -285,6 +298,16 @@ class IslandWindow(
+@@ -285,6 +298,15 @@ class IslandWindow(
              setViewTreeSavedStateRegistryOwner(lifecycleOwner)
              setViewTreeViewModelStoreOwner(lifecycleOwner)
  
@@ -1353,8 +1362,7 @@ index 78ae9e0..6ff4b99 100644
 +                if (event.action == android.view.MotionEvent.ACTION_OUTSIDE &&
 +                    islandState == IslandState.EXPANDED) {
 +                    changeState(
-+                        if (appSettings.islandSettings.keepCompactVisible) IslandState.COMPACT
-+                        else IslandState.CLOSE
++                        IslandState.CLOSE
 +                    )
 +                    true
 +                } else false
@@ -1362,6 +1370,20 @@ index 78ae9e0..6ff4b99 100644
              setContent {
                  val darkTheme = when (currentAppSettings.nightMode) {
                      NightTheme.Dark -> true
+@@ -338,12 +360,7 @@ class IslandWindow(
+         autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
+         autoCloseHandler = Handler(Looper.getMainLooper())
+         autoCloseRunnable = Runnable {
+-            if (appSettings.islandSettings.keepCompactVisible) {
+-                islandState = IslandState.COMPACT
+-                updateWindowParams(islandState)
+-            } else {
+-                close()
+-            }
++            close()
+         }
+         autoCloseHandler?.postDelayed(autoCloseRunnable!!, 4500)
+     }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
 index f6fae27..d497fd0 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
@@ -5733,7 +5755,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..97efc81 100644
+index f068de3..df6c40a 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5741,4 +5763,4 @@ index f068de3..97efc81 100644
  patch=0
  stage=alpha
 -build=4
-+build=54
++build=55
