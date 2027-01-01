@@ -1117,6 +1117,55 @@ index 79cf3a1..af00551 100644
          StyledList(title = stringResource(R.string.audio)) {
              if (adaptiveVolumeCapability) {
                  styledToggle(
+diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
+index 7f86743..3d81be9 100644
+--- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
++++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
+@@ -413,7 +413,7 @@ fun NoiseControlSettings(
+                                 Icon(
+                                     bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
+                                     contentDescription = null,
+-                                    modifier = Modifier.size(36.dp),
++                                    modifier = Modifier.size(if (showLabels) 36.dp else 48.dp),
+                                     tint = MaterialTheme.colorScheme.onSurface
+                                 )
+                             }
+@@ -445,7 +445,7 @@ fun NoiseControlSettings(
+                                     bitmap = ImageBitmap.imageResource(R.drawable.ic_transparency),
+                                     contentDescription = null,
+                                     modifier = Modifier
+-                                        .size(36.dp),
++                                        .size(if (showLabels) 36.dp else 48.dp),
+                                     tint = MaterialTheme.colorScheme.onSurface
+                                 )
+                             }
+@@ -522,7 +522,7 @@ fun NoiseControlSettings(
+                                         bitmap = ImageBitmap.imageResource(R.drawable.ic_adaptive),
+                                         contentDescription = null,
+                                         modifier = Modifier
+-                                            .size(36.dp),
++                                            .size(if (showLabels) 36.dp else 48.dp),
+                                         tint = MaterialTheme.colorScheme.onSurface,
+                                     )
+                                 }
+@@ -569,7 +569,7 @@ fun NoiseControlSettings(
+                                     bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
+                                     contentDescription = null,
+                                     modifier = Modifier
+-                                        .size(36.dp),
++                                        .size(if (showLabels) 36.dp else 48.dp),
+                                     tint = MaterialTheme.colorScheme.onSurface
+                                 )
+                             }
+@@ -738,7 +738,7 @@ fun NoiseControlSettings(
+                             bitmap = it,
+                             contentDescription = null,
+                             modifier = Modifier
+-                                .size(36.dp),
++                                .size(if (showLabels) 36.dp else 48.dp),
+                             tint = MaterialTheme.colorScheme.onSurface
+                         )
+                     }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/NavigationRoot.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/NavigationRoot.kt
 index b33706f..74f6059 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/NavigationRoot.kt
@@ -5782,7 +5831,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..70de0ac 100644
+index f068de3..98e64f7 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5790,4 +5839,4 @@ index f068de3..70de0ac 100644
  patch=0
  stage=alpha
 -build=4
-+build=57
++build=58
