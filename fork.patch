@@ -1312,7 +1312,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..e47745e 100644
+index 16758cd..df0312e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1367,7 +1367,7 @@ index 16758cd..e47745e 100644
      ) {
          val (targetW, targetH) = when (islandState) {
 -            IslandState.EXPANDED -> islandSettings.expandedWidth to islandSettings.expandedHeight
-+            IslandState.EXPANDED -> islandSettings.expandedWidth to if (showControls || forceControls) islandSettings.controlsExpandedHeight else islandSettings.expandedHeight
++            IslandState.EXPANDED -> islandSettings.expandedWidth.coerceAtLeast(320f) to (if (showControls || forceControls) islandSettings.controlsExpandedHeight else islandSettings.expandedHeight).coerceAtLeast(120f)
              IslandState.COMPACT -> islandSettings.compactWidth to islandSettings.compactHeight
              IslandState.CLOSE -> 0f to islandSettings.compactHeight
          }
@@ -1485,7 +1485,7 @@ index 16758cd..e47745e 100644
                  }
              }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..afa9872 100644
+index 78ae9e0..b6e26ee 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -101,6 +101,8 @@ class IslandWindow(
@@ -1596,21 +1596,54 @@ index 78ae9e0..afa9872 100644
  
          this.name = name
          this.type = type
-@@ -238,9 +278,11 @@ class IslandWindow(
+@@ -223,10 +263,24 @@ class IslandWindow(
+             onAdaptiveStrengthChanged(it)
+         }
+ 
++        // Fresh view after a close: a reused view whose lifecycle was
++        // stopped can stay invisible while Android still reports the
++        // overlay as displaying over other apps.
++        if (islandState == IslandState.CLOSE && composeView != null) {
++            try {
++                composeView?.let { if (it.parent != null) windowManager.removeView(it) }
++            } catch (_: Exception) {}
++            try { lifecycleOwner?.stop() } catch (_: Exception) {}
++            composeView = null
++            lifecycleOwner = null
++        }
++
+         if (composeView == null) {
+             setupComposeView()
+         }
+ 
++        islandState = forcedState ?: IslandState.EXPANDED
++
+         if (composeView?.parent == null) {
+             val params = createLayoutParams(islandState)
+             try {
+@@ -236,11 +290,12 @@ class IslandWindow(
+             } catch (e: Exception) {
+                 Log.e("IslandWindow", "Error adding overlay view: $e")
              }
++        } else {
++            updateWindowParams(islandState)
++            composeView?.visibility = View.VISIBLE
          }
  
 -        islandState = forcedState?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
-+        islandState = forcedState ?: IslandState.EXPANDED
-+        updateWindowParams(islandState)
-+        composeView?.visibility = View.VISIBLE
- 
+-
 -        if (!keepOpen) resetTimer()
 +        if (!keepOpen) resetTimer(4500L)
      }
  
      private fun updateWindowParams(state: IslandState) {
-@@ -262,6 +304,8 @@ class IslandWindow(
+@@ -257,11 +312,13 @@ class IslandWindow(
+             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+         }
+         return WindowManager.LayoutParams(
+-            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt()
++            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt().coerceIn(320, context.resources.displayMetrics.widthPixels)
+             else WindowManager.LayoutParams.WRAP_CONTENT,
              WindowManager.LayoutParams.WRAP_CONTENT,
              windowType,
              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1619,7 +1652,16 @@ index 78ae9e0..afa9872 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -321,31 +365,28 @@ class IslandWindow(
+@@ -269,7 +326,7 @@ class IslandWindow(
+         ).apply {
+             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+             x = appSettings.islandSettings.offsetX.roundToInt()
+-            y = appSettings.islandSettings.offsetY.roundToInt()
++            y = appSettings.islandSettings.offsetY.roundToInt().coerceIn(0, (context.resources.displayMetrics.heightPixels - 200).coerceAtLeast(0))
+ 
+             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+         }
+@@ -321,31 +378,28 @@ class IslandWindow(
                              if (!updateBefore) updateWindowParams(state)
                          },
                          onClosed = { cleanupAndRemoveView() },
@@ -1658,8 +1700,20 @@ index 78ae9e0..afa9872 100644
      }
  
      fun close() {
+@@ -357,6 +411,11 @@ class IslandWindow(
+         autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
+         islandState = IslandState.CLOSE
+         updateWindowParams(islandState)
++        // Force-remove if the close animation never completes, so no
++        // invisible overlay lingers.
++        Handler(Looper.getMainLooper()).postDelayed({
++            if (islandState == IslandState.CLOSE) cleanupAndRemoveView()
++        }, 700)
+     }
+ 
+     private fun cleanupAndRemoveView() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
-index f6fae27..d497fd0 100644
+index f6fae27..f75363a 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/ProximityCardWindow.kt
 @@ -82,30 +82,33 @@ class ProximityCardWindow(
@@ -1714,7 +1768,19 @@ index f6fae27..d497fd0 100644
              }
          }
      }
-@@ -167,6 +170,13 @@ class ProximityCardWindow(
+@@ -151,6 +154,11 @@ class ProximityCardWindow(
+         this.cardState = ProximityCardState.VISIBLE
+         this.airPodsConnected = airPodsConnected
+ 
++        if (composeView != null && composeView?.parent == null) {
++            try { lifecycleOwner?.stop() } catch (_: Exception) {}
++            composeView = null
++            lifecycleOwner = null
++        }
+         if (composeView == null) {
+             setupComposeView()
+         }
+@@ -167,6 +175,13 @@ class ProximityCardWindow(
          } else {
              updateWindowParams()
          }
@@ -1728,6 +1794,18 @@ index f6fae27..d497fd0 100644
      }
  
      private fun updateWindowParams() {
+@@ -272,8 +287,9 @@ class ProximityCardWindow(
+ 
+         autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
+         cardState = ProximityCardState.CLOSED
+-
+-
++        Handler(Looper.getMainLooper()).postDelayed({
++            if (cardState == ProximityCardState.CLOSED) cleanupAndRemoveView()
++        }, 700)
+     }
+ 
+     private fun cleanupAndRemoveView() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
 index 2f67d6a..9788157 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
@@ -6136,7 +6214,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..8d03ecf 100644
+index f068de3..545bbcc 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -6144,4 +6222,4 @@ index f068de3..8d03ecf 100644
  patch=0
  stage=alpha
 -build=4
-+build=65
++build=66
