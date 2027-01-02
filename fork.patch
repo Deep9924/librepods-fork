@@ -3938,28 +3938,39 @@ index a5777a5..f76b5bf 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsAccessibilityService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsAccessibilityService.kt
-index 51e52c9..65eabc1 100644
+index 51e52c9..4f8727c 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsAccessibilityService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsAccessibilityService.kt
-@@ -32,6 +32,9 @@ class LibrePodsAccessibilityService: AccessibilityService() {
+@@ -32,6 +32,11 @@ class LibrePodsAccessibilityService: AccessibilityService() {
  
          val isCameraOpen = MutableStateFlow(false)
  
 +        // Fork: foreground app package, for per-app listening profiles.
 +        val foregroundPackage = MutableStateFlow<String?>(null)
 +
++        @Volatile var lastInteractionMs: Long = 0L
++
          val cameraPackages = mutableSetOf(
              "com.google.android.GoogleCamera",
              "com.sec.android.app.camera",
-@@ -51,6 +54,7 @@ class LibrePodsAccessibilityService: AccessibilityService() {
+@@ -49,8 +54,16 @@ class LibrePodsAccessibilityService: AccessibilityService() {
+ 
+     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
          try {
++            if (event?.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
++                event?.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED ||
++                event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED ||
++                event?.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
++            ) {
++                lastInteractionMs = System.currentTimeMillis()
++            }
              if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                  val packageName = event.packageName?.toString() ?: return
 +                foregroundPackage.value = packageName
                  val isCamera = cameraPackages.contains(packageName) || packageName.contains("camera", ignoreCase = true)
                  isCameraOpen.value = isCamera
              }
-@@ -64,6 +68,7 @@ class LibrePodsAccessibilityService: AccessibilityService() {
+@@ -64,6 +77,7 @@ class LibrePodsAccessibilityService: AccessibilityService() {
      override fun onUnbind(intent: Intent?): Boolean {
          instance.value = null
          isCameraOpen.value = false
@@ -3968,7 +3979,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..2312702 100644
+index b17f6d3..75db212 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -43,6 +43,10 @@ import kotlinx.coroutines.SupervisorJob
@@ -4360,7 +4371,7 @@ index b17f6d3..2312702 100644
                      bleManager.updateScanMode(settings.bleScanMode)
                  }
  
-@@ -613,13 +848,248 @@ class LibrePodsService: Service() {
+@@ -613,13 +848,251 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -4517,6 +4528,9 @@ index b17f6d3..2312702 100644
 +                    if (start <= end) hour in start until end else hour >= start || hour < end
 +                } else prefs.getBoolean("sleep_detection_desired", false)
 +                if (!sleepAllowed) return@collect
++                // Awake check: recent phone use means not asleep, even
++                // if the buds think so.
++                if (System.currentTimeMillis() - LibrePodsAccessibilityService.lastInteractionMs < 600_000) return@collect
 +                val audio = getSystemService(android.media.AudioManager::class.java)
 +                if (audio.isMusicActive) {
 +                    audio.dispatchMediaKeyEvent(
@@ -4609,7 +4623,7 @@ index b17f6d3..2312702 100644
                  if (state.aacpPackets != previousState.aacpPackets) {
                      if (!appDataRepository.state.value.hasConnectedToAACP) {
                          appDataRepository.updateState { it.copy(hasConnectedToAACP = true) }
-@@ -629,11 +1099,13 @@ class LibrePodsService: Service() {
+@@ -629,11 +1102,13 @@ class LibrePodsService: Service() {
                      }
                  }
  
@@ -4625,7 +4639,7 @@ index b17f6d3..2312702 100644
                              }
                          }
  
-@@ -642,8 +1114,8 @@ class LibrePodsService: Service() {
+@@ -642,8 +1117,8 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4636,7 +4650,7 @@ index b17f6d3..2312702 100644
                              if (appDataRepository.settings.value.proximityCardSettings.requireBothBudsInCase) {
                                  val leftInCase = state.componentState.find { it.component == DeviceComponent.LEFT }?.status == ComponentStatus.IN_CASE ||
                                      state.battery.find { it.component == BatteryComponent.LEFT }?.status == BatteryStatus.CHARGING ||
-@@ -677,7 +1149,7 @@ class LibrePodsService: Service() {
+@@ -677,7 +1152,7 @@ class LibrePodsService: Service() {
                              }
                          } else proximityCardWindow.close()
                      }
@@ -4645,7 +4659,7 @@ index b17f6d3..2312702 100644
                          Log.i(
                              TAG,
                              "capabilities changed for device ${device.macAddress.toRedactedString()}"
-@@ -689,7 +1161,7 @@ class LibrePodsService: Service() {
+@@ -689,7 +1164,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4654,7 +4668,7 @@ index b17f6d3..2312702 100644
                          Log.i(
                              TAG,
                              "battery state changed for device ${device.macAddress.toRedactedString()}"
-@@ -701,20 +1173,9 @@ class LibrePodsService: Service() {
+@@ -701,20 +1176,9 @@ class LibrePodsService: Service() {
  
                          if (islandWindow.isVisible) {
                              Log.d(TAG, "updating island window")
@@ -4678,7 +4692,7 @@ index b17f6d3..2312702 100644
                          }
  
                          if (proximityCardWindow.isVisible) proximityCardWindow.updateBatteries(state.battery)
-@@ -764,36 +1225,21 @@ class LibrePodsService: Service() {
+@@ -764,36 +1228,21 @@ class LibrePodsService: Service() {
                          ) */
                      }
  
@@ -4719,7 +4733,7 @@ index b17f6d3..2312702 100644
                          Log.i(
                              TAG,
                              "control states changed for device ${device.macAddress.toRedactedString()}"
-@@ -808,7 +1254,7 @@ class LibrePodsService: Service() {
+@@ -808,7 +1257,7 @@ class LibrePodsService: Service() {
                          updateDeviceNotification(device = device)
                      }
  
@@ -4728,7 +4742,7 @@ index b17f6d3..2312702 100644
                          Log.i(
                              TAG,
                              "conversation awareness state changed for device ${device.macAddress.toRedactedString()}"
-@@ -820,9 +1266,11 @@ class LibrePodsService: Service() {
+@@ -820,9 +1269,11 @@ class LibrePodsService: Service() {
  
                          when (state.conversationAwarenessState) {
                              1 -> {
@@ -4742,7 +4756,7 @@ index b17f6d3..2312702 100644
                                  )
                              }
  
-@@ -844,7 +1292,7 @@ class LibrePodsService: Service() {
+@@ -844,7 +1295,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4751,7 +4765,7 @@ index b17f6d3..2312702 100644
                          state.currentHeartRate?.let { heartRateSample ->
                              Log.i(
                                  TAG,
-@@ -863,7 +1311,7 @@ class LibrePodsService: Service() {
+@@ -863,7 +1314,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4760,7 +4774,7 @@ index b17f6d3..2312702 100644
                          Log.i(
                              TAG,
                              "recording state changed for device ${device.macAddress.toRedactedString()}"
-@@ -885,7 +1333,6 @@ class LibrePodsService: Service() {
+@@ -885,7 +1336,6 @@ class LibrePodsService: Service() {
                          } else {
                              Log.w(TAG, "Recording state changed but no action taken. previous: ${previousState.recordingState}, current: ${state.recordingState}")
                          }
@@ -4768,7 +4782,7 @@ index b17f6d3..2312702 100644
                  }
                  previousState = state
              }
-@@ -957,6 +1404,23 @@ class LibrePodsService: Service() {
+@@ -957,6 +1407,23 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -4792,7 +4806,7 @@ index b17f6d3..2312702 100644
      fun showIsland(
          device: Device<*, *, *>,
          type: IslandType = IslandType.CONNECTED,
-@@ -981,16 +1445,17 @@ class LibrePodsService: Service() {
+@@ -981,16 +1448,17 @@ class LibrePodsService: Service() {
                  }
  
                  if (settings.showIslandPopup) {
@@ -4814,7 +4828,7 @@ index b17f6d3..2312702 100644
  
                      islandWindow.show(
                          name = metadata.name,
-@@ -1063,7 +1528,24 @@ class LibrePodsService: Service() {
+@@ -1063,7 +1531,24 @@ class LibrePodsService: Service() {
                          NotificationCompat.Builder(this, "device_${device.macAddress}")
                              .setSmallIcon(R.drawable.ic_airpods)
                              .setContentTitle(device.metadata.value.name)
@@ -4840,7 +4854,7 @@ index b17f6d3..2312702 100644
                              .setContentIntent(pendingIntent)
                              .setCategory(Notification.CATEGORY_STATUS)
                              .setPriority(NotificationCompat.PRIORITY_LOW)
-@@ -1155,7 +1637,7 @@ class LibrePodsService: Service() {
+@@ -1155,7 +1640,7 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -4849,7 +4863,7 @@ index b17f6d3..2312702 100644
          val disconnectedNotificationChannel = NotificationChannel(
              "foreground_service_status",
              getString(R.string.foreground_service_status),
-@@ -1190,19 +1672,21 @@ class LibrePodsService: Service() {
+@@ -1190,19 +1675,21 @@ class LibrePodsService: Service() {
              .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
              .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
  
@@ -4875,7 +4889,7 @@ index b17f6d3..2312702 100644
  
          val appWidgetManager = AppWidgetManager.getInstance(this)
          val componentName = ComponentName(this, BatteryWidget::class.java)
-@@ -1230,33 +1714,49 @@ class LibrePodsService: Service() {
+@@ -1230,33 +1717,49 @@ class LibrePodsService: Service() {
              val caseBattery =
                  device?.state?.value?.battery?.find { it.component == BatteryComponent.CASE }
  
@@ -4937,7 +4951,7 @@ index b17f6d3..2312702 100644
              )
              it.setViewVisibility(
                  R.id.case_charging_icon,
-@@ -1299,8 +1799,12 @@ class LibrePodsService: Service() {
+@@ -1299,8 +1802,12 @@ class LibrePodsService: Service() {
  
          Log.d(TAG, "earPresence: $old -> $new")
  
@@ -4951,7 +4965,7 @@ index b17f6d3..2312702 100644
              showIsland(
                  device = device,
                  type = IslandType.CONNECTED
-@@ -1314,6 +1818,10 @@ class LibrePodsService: Service() {
+@@ -1314,6 +1821,10 @@ class LibrePodsService: Service() {
  
          var justEnabledA2dp = false
  
@@ -4962,7 +4976,7 @@ index b17f6d3..2312702 100644
          when {
              old == EarPresence.NONE -> {
                  Log.d(
-@@ -1339,14 +1847,18 @@ class LibrePodsService: Service() {
+@@ -1339,14 +1850,18 @@ class LibrePodsService: Service() {
              }
  
              new == EarPresence.NONE -> {
@@ -4989,7 +5003,7 @@ index b17f6d3..2312702 100644
                  }
              }
          }
-@@ -1365,7 +1877,13 @@ class LibrePodsService: Service() {
+@@ -1365,7 +1880,13 @@ class LibrePodsService: Service() {
                  Log.d("AirPodsParser", "User took one out.")
                  MediaController.userPlayedTheMedia = false
                  if (new == EarPresence.PARTIAL) {
@@ -5381,6 +5395,19 @@ index 4498a4f..ada1951 100644
      <string name="app_description">Liberate your AirPods from Apple\'s ecosystem.</string>
      <string name="app_widget_description">See your AirPods battery status right from your home screen!</string>
      <string name="accessibility">Accessibility</string>
+diff --git a/android/app/src/main/res/xml/accessibility_service_config.xml b/android/app/src/main/res/xml/accessibility_service_config.xml
+index 8411d02..af630e6 100644
+--- a/android/app/src/main/res/xml/accessibility_service_config.xml
++++ b/android/app/src/main/res/xml/accessibility_service_config.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+     android:description="@string/accessibility_service_description"
+-    android:accessibilityEventTypes="typeWindowStateChanged"
++    android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeViewScrolled|typeViewTextChanged"
+     android:accessibilityFeedbackType="feedbackGeneric"
+     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
+     android:canRetrieveWindowContent="false"
 diff --git a/android/app/src/main/res/xml/battery_widget_info.xml b/android/app/src/main/res/xml/battery_widget_info.xml
 index e743f04..ecccd0a 100644
 --- a/android/app/src/main/res/xml/battery_widget_info.xml
@@ -6288,7 +6315,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..341ad88 100644
+index f068de3..3d1add6 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -6296,4 +6323,4 @@ index f068de3..341ad88 100644
  patch=0
  stage=alpha
 -build=4
-+build=69
++build=70
