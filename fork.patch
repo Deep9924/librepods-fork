@@ -1485,7 +1485,7 @@ index 16758cd..df0312e 100644
                  }
              }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..b6e26ee 100644
+index 78ae9e0..1e4cfc5 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -101,6 +101,8 @@ class IslandWindow(
@@ -1603,7 +1603,7 @@ index 78ae9e0..b6e26ee 100644
 +        // Fresh view after a close: a reused view whose lifecycle was
 +        // stopped can stay invisible while Android still reports the
 +        // overlay as displaying over other apps.
-+        if (islandState == IslandState.CLOSE && composeView != null) {
++        if (composeView != null && (islandState == IslandState.CLOSE || composeView?.parent == null)) {
 +            try {
 +                composeView?.let { if (it.parent != null) windowManager.removeView(it) }
 +            } catch (_: Exception) {}
@@ -3968,7 +3968,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..e36bad2 100644
+index b17f6d3..d558c1a 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -43,6 +43,10 @@ import kotlinx.coroutines.SupervisorJob
@@ -4034,7 +4034,7 @@ index b17f6d3..e36bad2 100644
 +
 +    companion object {
 +        private const val MIN_OUT_OF_EAR_MS = 10_000L
-+        private const val ISLAND_COOLDOWN_MS = 60_000L
++        private const val ISLAND_COOLDOWN_MS = 5_000L
 +        private const val PROXIMITY_CARD_COOLDOWN_MS = 30_000L
 +    }
  
@@ -4311,9 +4311,9 @@ index b17f6d3..e36bad2 100644
 +                    // Popup on connect, even if buds were already in ear
 +                    // (no insertion transition to trigger it).
 +                    serviceCoroutineScope.launch {
-+                        val ready = kotlinx.coroutines.withTimeoutOrNull(5000) {
++                        val ready = kotlinx.coroutines.withTimeoutOrNull(10000) {
 +                            device.state.first {
-+                                it.componentState.isNotEmpty() &&
++                                it.componentState.any { c -> c.status == ComponentStatus.IN_EAR } &&
 +                                    ControlCommandIdentifier.LISTENING_MODE in it.controlStates
 +                            }
 +                        }
@@ -6214,7 +6214,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..545bbcc 100644
+index f068de3..76d18ce 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -6222,4 +6222,4 @@ index f068de3..545bbcc 100644
  patch=0
  stage=alpha
 -build=4
-+build=66
++build=67
