@@ -1119,7 +1119,7 @@ index 79cf3a1..af00551 100644
              if (adaptiveVolumeCapability) {
                  styledToggle(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-index 7f86743..98dc07c 100644
+index 7f86743..d5249e8 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 @@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Spacer
@@ -1173,6 +1173,20 @@ index 7f86743..98dc07c 100644
                                      tint = if (selectedMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                  )
                              }
+@@ -236,11 +239,11 @@ fun NoiseControlSettings(
+             val offset = remember { Animatable(-1f) }
+             var isInitialized by remember { mutableStateOf(false) }
+ 
+-            val offOffset = if (currentShowOff  && currentMode != 4) 1f else 0f
++            val offOffset = if (currentShowOff) 1f else 0f
+ 
+             val targetModeWidth = currentWidth / if (currentMode == 4) (5f + offOffset) else (3f + offOffset)
+             val targetAdaptiveWidth = targetModeWidth * if (currentMode == 4) 3f else 1f
+-            val targetOffWidth = if (currentShowOff && currentMode != 4) targetModeWidth else 0f
++            val targetOffWidth = if (currentShowOff) targetModeWidth else 0f
+ 
+             val modeWidth by animateFloatAsState(
+                 targetValue = targetModeWidth,
 @@ -413,7 +416,7 @@ fun NoiseControlSettings(
                                  Icon(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
@@ -1182,6 +1196,17 @@ index 7f86743..98dc07c 100644
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
+@@ -425,8 +428,8 @@ fun NoiseControlSettings(
+                                 .background(
+                                     backgroundColor,
+                                     RoundedCornerShape(
+-                                        topStartPercent = if (showOffListeningMode && currentMode != 4) 0 else 100,
+-                                        bottomStartPercent = if (showOffListeningMode && currentMode != 4) 0 else 100
++                                        topStartPercent = if (showOffListeningMode) 0 else 100,
++                                        bottomStartPercent = if (showOffListeningMode) 0 else 100
+                                     )
+                                 )
+                                 .pointerInput(Unit) {
 @@ -445,7 +448,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_transparency),
                                      contentDescription = null,
@@ -1287,7 +1312,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..bed97ba 100644
+index 16758cd..e47745e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1369,7 +1394,7 @@ index 16758cd..bed97ba 100644
                          }
                      }
                  }
-@@ -228,7 +236,7 @@ fun IslandContent(
+@@ -228,18 +236,18 @@ fun IslandContent(
                      detectVerticalDragGestures { _, dragAmount ->
                          if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
                          else changeState(
@@ -1378,7 +1403,11 @@ index 16758cd..bed97ba 100644
                              true
                          )
                      }
-@@ -239,7 +247,7 @@ fun IslandContent(
+                 }
+-                .padding(padding.value.dp),
++                .padding(start = padding.value.dp, end = padding.value.dp, top = padding.value.dp, bottom = (padding.value + if (islandState == IslandState.EXPANDED) 6f else 0f).dp),
+             verticalArrangement = Arrangement.spacedBy(16.dp)
+         ) {
              Row(
                  modifier = Modifier
                      .fillMaxWidth()
@@ -1456,7 +1485,7 @@ index 16758cd..bed97ba 100644
                  }
              }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..cb93418 100644
+index 78ae9e0..afa9872 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -101,6 +101,8 @@ class IslandWindow(
@@ -1508,7 +1537,40 @@ index 78ae9e0..cb93418 100644
              val params = createLayoutParams(islandState)
              try {
                  lifecycleOwner?.start()
-@@ -187,13 +198,14 @@ class IslandWindow(
+@@ -160,6 +171,32 @@ class IslandWindow(
+         this.showOffListeningMode = showOff
+     }
+ 
++    // Keep the settings preview identical to the real island: same name,
++    // battery, mode, Off option and live callbacks as the connected device.
++    fun updatePreviewState(
++        name: String,
++        batteryLevel: Int,
++        showOff: Boolean,
++        mode: Int,
++        adaptiveStrength: Int,
++        onNoiseControlModeChanged: (Int) -> Unit,
++        onAdaptiveStrengthChanged: (Int) -> Unit
++    ) {
++        this.name = name
++        this.batteryLevel = batteryLevel
++        this.showOffListeningMode = showOff
++        this.noiseControlModeValue = mode
++        this.adaptiveStrength = adaptiveStrength
++        this.onNoiseControlModeChanged = {
++            this.noiseControlModeValue = it
++            onNoiseControlModeChanged(it)
++        }
++        this.onAdaptiveStrengthChanged = {
++            this.adaptiveStrength = it
++            onAdaptiveStrengthChanged(it)
++        }
++    }
++
+     fun changeState(state: IslandState) {
+         if (Looper.myLooper() != Looper.getMainLooper()) {
+             Handler(Looper.getMainLooper()).post { changeState(state) }
+@@ -187,13 +224,14 @@ class IslandWindow(
          onAdaptiveStrengthChanged: (Int) -> Unit = this.onAdaptiveStrengthChanged,
  
          forcedState: IslandState? = null,
@@ -1525,7 +1587,7 @@ index 78ae9e0..cb93418 100644
              }
              return
          }
-@@ -201,6 +213,8 @@ class IslandWindow(
+@@ -201,6 +239,8 @@ class IslandWindow(
          Log.d("IslandWindow", "Showing island window: accessibility = $usingAccessibilityService")
  
          this.batteryLevel = batteryLevel
@@ -1534,7 +1596,7 @@ index 78ae9e0..cb93418 100644
  
          this.name = name
          this.type = type
-@@ -238,9 +252,11 @@ class IslandWindow(
+@@ -238,9 +278,11 @@ class IslandWindow(
              }
          }
  
@@ -1548,7 +1610,7 @@ index 78ae9e0..cb93418 100644
      }
  
      private fun updateWindowParams(state: IslandState) {
-@@ -262,6 +278,8 @@ class IslandWindow(
+@@ -262,6 +304,8 @@ class IslandWindow(
              WindowManager.LayoutParams.WRAP_CONTENT,
              windowType,
              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1557,7 +1619,7 @@ index 78ae9e0..cb93418 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -321,31 +339,28 @@ class IslandWindow(
+@@ -321,31 +365,28 @@ class IslandWindow(
                              if (!updateBefore) updateWindowParams(state)
                          },
                          onClosed = { cleanupAndRemoveView() },
@@ -2912,7 +2974,7 @@ index 9116b85..7851f98 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
-index d78be15..72af406 100644
+index d78be15..6a2864c 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 @@ -55,7 +55,7 @@ fun IslandExpandedCustomizeRoute(
@@ -2924,13 +2986,7 @@ index d78be15..72af406 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -85,11 +85,12 @@ fun IslandExpandedCustomizeRoute(
-         showIsland = {
-             islandWindow.show(
-                 forcedState = IslandState.EXPANDED,
--                keepOpen = true
-+                keepOpen = true,
-+                forceControls = true
+@@ -89,7 +89,7 @@ fun IslandExpandedCustomizeRoute(
              )
          },
          hideIsland = {
@@ -2939,7 +2995,7 @@ index d78be15..72af406 100644
          }
      )
  }
-@@ -166,7 +167,7 @@ fun IslandExpandedSettingsScreen(
+@@ -166,7 +166,7 @@ fun IslandExpandedSettingsScreen(
                  // show color picker for custom color
  
                  StyledSlider(
@@ -2948,7 +3004,7 @@ index d78be15..72af406 100644
                      value = islandSettings.expandedBackgroundAlpha,
                      onValueChange = {
                          updateIslandSettings(
-@@ -293,7 +294,7 @@ fun IslandExpandedSettingsScreen(
+@@ -293,7 +293,7 @@ fun IslandExpandedSettingsScreen(
                  }
  
                  StyledSlider(
@@ -2957,7 +3013,7 @@ index d78be15..72af406 100644
                      value = islandSettings.fontSize,
                      onValueChange = {
                          updateIslandSettings(
-@@ -308,7 +309,7 @@ fun IslandExpandedSettingsScreen(
+@@ -308,7 +308,7 @@ fun IslandExpandedSettingsScreen(
                  )
  
                  StyledSlider(
@@ -2966,7 +3022,7 @@ index d78be15..72af406 100644
                      value = islandSettings.expandedBorderWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -322,7 +323,7 @@ fun IslandExpandedSettingsScreen(
+@@ -322,7 +322,7 @@ fun IslandExpandedSettingsScreen(
                  )
  
                  StyledSlider(
@@ -2976,7 +3032,7 @@ index d78be15..72af406 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..3989605 100644
+index 0310ee8..13d0019 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
@@ -2988,13 +3044,7 @@ index 0310ee8..3989605 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -82,11 +82,12 @@ fun IslandExpandedSizeAndPositionRoute(
-         showIsland = {
-             islandWindow.show(
-                 forcedState = IslandState.EXPANDED,
--                keepOpen = true
-+                keepOpen = true,
-+                forceControls = true
+@@ -86,7 +86,7 @@ fun IslandExpandedSizeAndPositionRoute(
              )
          },
          hideIsland = {
@@ -3003,7 +3053,7 @@ index 0310ee8..3989605 100644
          }
      )
  }
-@@ -125,7 +126,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -125,7 +125,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  verticalArrangement = Arrangement.spacedBy(16.dp)
              ) {
                  StyledSlider(
@@ -3012,7 +3062,7 @@ index 0310ee8..3989605 100644
                      value = islandSettings.offsetX,
                      onValueChange = {
                          updateIslandSettings(
-@@ -140,7 +141,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -140,7 +140,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
@@ -3021,7 +3071,7 @@ index 0310ee8..3989605 100644
                      value = islandSettings.offsetY,
                      onValueChange = {
                          updateIslandSettings(
-@@ -155,7 +156,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -155,7 +155,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
@@ -3030,7 +3080,7 @@ index 0310ee8..3989605 100644
                      value = islandSettings.expandedHeight,
                      onValueChange = {
                          updateIslandSettings(
-@@ -169,7 +170,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -169,7 +169,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
@@ -3039,7 +3089,7 @@ index 0310ee8..3989605 100644
                      value = islandSettings.expandedWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -182,6 +183,42 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -182,6 +182,42 @@ fun IslandExpandedSizeAndPositionScreen(
                      independent = true
                  )
  
@@ -3840,7 +3890,7 @@ index 51e52c9..65eabc1 100644
      }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
-index b17f6d3..05c2dc9 100644
+index b17f6d3..e36bad2 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/services/LibrePodsService.kt
 @@ -43,6 +43,10 @@ import kotlinx.coroutines.SupervisorJob
@@ -4172,16 +4222,37 @@ index b17f6d3..05c2dc9 100644
              }
          }
  
-@@ -572,6 +781,8 @@ class LibrePodsService: Service() {
+@@ -572,6 +781,29 @@ class LibrePodsService: Service() {
              var previousConnectionState = ConnectionState.DISCONNECTED
              device.connectionState.collect { state ->
                  if (proximityCardWindow.isVisible) proximityCardWindow.updateConnectionState(state == ConnectionState.CONNECTED)
 +                updateDeviceNotification(device = device)
 +                updateWidgets()
++
++                if (previousConnectionState != ConnectionState.CONNECTED && state == ConnectionState.CONNECTED && device is AppleDevice) {
++                    // Popup on connect, even if buds were already in ear
++                    // (no insertion transition to trigger it).
++                    serviceCoroutineScope.launch {
++                        val ready = kotlinx.coroutines.withTimeoutOrNull(5000) {
++                            device.state.first {
++                                it.componentState.isNotEmpty() &&
++                                    ControlCommandIdentifier.LISTENING_MODE in it.controlStates
++                            }
++                        }
++                        val now = System.currentTimeMillis()
++                        if (ready != null &&
++                            ready.componentState.any { it.status == ComponentStatus.IN_EAR } &&
++                            now - (lastIslandShownMs[device.macAddress] ?: 0L) > 5000
++                        ) {
++                            lastIslandShownMs[device.macAddress] = now
++                            showIsland(device = device, type = IslandType.CONNECTED)
++                        }
++                    }
++                }
  
                  if (previousConnectionState == ConnectionState.DISCONNECTED && state == ConnectionState.AVAILABLE) {
                      when (device) {
-@@ -596,14 +807,16 @@ class LibrePodsService: Service() {
+@@ -596,14 +828,16 @@ class LibrePodsService: Service() {
      }
  
      fun observeAppSettings(): Job {
@@ -4201,7 +4272,7 @@ index b17f6d3..05c2dc9 100644
                      bleManager.updateScanMode(settings.bleScanMode)
                  }
  
-@@ -613,13 +826,227 @@ class LibrePodsService: Service() {
+@@ -613,13 +847,240 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -4393,6 +4464,19 @@ index b17f6d3..05c2dc9 100644
 +                // Fork extras run outside the single-branch when below so
 +                // simultaneous changes don't swallow them.
 +                ExtrasManager.onState(this@LibrePodsService, device, state)
++                islandWindow.updatePreviewState(
++                    name = device.metadata.value.name,
++                    batteryLevel = islandBatteryLevel(device, state),
++                    showOff = state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0)?.toInt() == 1,
++                    mode = state.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt() ?: 3,
++                    adaptiveStrength = state.controlStates[ControlCommandIdentifier.AUTO_ANC_STRENGTH]?.getOrNull(0)?.toInt() ?: 50,
++                    onNoiseControlModeChanged = {
++                        device.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, it)
++                    },
++                    onAdaptiveStrengthChanged = {
++                        device.setControlCommand(ControlCommandIdentifier.AUTO_ANC_STRENGTH, it)
++                    }
++                )
 +                // Fork: widget highlight + Digital Assistant via mode change
 +                // (stem-press events don't arrive on this device; long press
 +                // cycles the mode natively instead).
@@ -4429,7 +4513,7 @@ index b17f6d3..05c2dc9 100644
                  if (state.aacpPackets != previousState.aacpPackets) {
                      if (!appDataRepository.state.value.hasConnectedToAACP) {
                          appDataRepository.updateState { it.copy(hasConnectedToAACP = true) }
-@@ -629,11 +1056,13 @@ class LibrePodsService: Service() {
+@@ -629,11 +1090,13 @@ class LibrePodsService: Service() {
                      }
                  }
  
@@ -4445,7 +4529,7 @@ index b17f6d3..05c2dc9 100644
                              }
                          }
  
-@@ -642,8 +1071,8 @@ class LibrePodsService: Service() {
+@@ -642,8 +1105,8 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4456,7 +4540,7 @@ index b17f6d3..05c2dc9 100644
                              if (appDataRepository.settings.value.proximityCardSettings.requireBothBudsInCase) {
                                  val leftInCase = state.componentState.find { it.component == DeviceComponent.LEFT }?.status == ComponentStatus.IN_CASE ||
                                      state.battery.find { it.component == BatteryComponent.LEFT }?.status == BatteryStatus.CHARGING ||
-@@ -677,7 +1106,7 @@ class LibrePodsService: Service() {
+@@ -677,7 +1140,7 @@ class LibrePodsService: Service() {
                              }
                          } else proximityCardWindow.close()
                      }
@@ -4465,7 +4549,7 @@ index b17f6d3..05c2dc9 100644
                          Log.i(
                              TAG,
                              "capabilities changed for device ${device.macAddress.toRedactedString()}"
-@@ -689,7 +1118,7 @@ class LibrePodsService: Service() {
+@@ -689,7 +1152,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4474,7 +4558,7 @@ index b17f6d3..05c2dc9 100644
                          Log.i(
                              TAG,
                              "battery state changed for device ${device.macAddress.toRedactedString()}"
-@@ -701,20 +1130,9 @@ class LibrePodsService: Service() {
+@@ -701,20 +1164,9 @@ class LibrePodsService: Service() {
  
                          if (islandWindow.isVisible) {
                              Log.d(TAG, "updating island window")
@@ -4498,7 +4582,7 @@ index b17f6d3..05c2dc9 100644
                          }
  
                          if (proximityCardWindow.isVisible) proximityCardWindow.updateBatteries(state.battery)
-@@ -764,36 +1182,21 @@ class LibrePodsService: Service() {
+@@ -764,36 +1216,21 @@ class LibrePodsService: Service() {
                          ) */
                      }
  
@@ -4539,7 +4623,7 @@ index b17f6d3..05c2dc9 100644
                          Log.i(
                              TAG,
                              "control states changed for device ${device.macAddress.toRedactedString()}"
-@@ -808,7 +1211,7 @@ class LibrePodsService: Service() {
+@@ -808,7 +1245,7 @@ class LibrePodsService: Service() {
                          updateDeviceNotification(device = device)
                      }
  
@@ -4548,7 +4632,7 @@ index b17f6d3..05c2dc9 100644
                          Log.i(
                              TAG,
                              "conversation awareness state changed for device ${device.macAddress.toRedactedString()}"
-@@ -820,9 +1223,11 @@ class LibrePodsService: Service() {
+@@ -820,9 +1257,11 @@ class LibrePodsService: Service() {
  
                          when (state.conversationAwarenessState) {
                              1 -> {
@@ -4562,7 +4646,7 @@ index b17f6d3..05c2dc9 100644
                                  )
                              }
  
-@@ -844,7 +1249,7 @@ class LibrePodsService: Service() {
+@@ -844,7 +1283,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4571,7 +4655,7 @@ index b17f6d3..05c2dc9 100644
                          state.currentHeartRate?.let { heartRateSample ->
                              Log.i(
                                  TAG,
-@@ -863,7 +1268,7 @@ class LibrePodsService: Service() {
+@@ -863,7 +1302,7 @@ class LibrePodsService: Service() {
                          }
                      }
  
@@ -4580,7 +4664,7 @@ index b17f6d3..05c2dc9 100644
                          Log.i(
                              TAG,
                              "recording state changed for device ${device.macAddress.toRedactedString()}"
-@@ -885,7 +1290,6 @@ class LibrePodsService: Service() {
+@@ -885,7 +1324,6 @@ class LibrePodsService: Service() {
                          } else {
                              Log.w(TAG, "Recording state changed but no action taken. previous: ${previousState.recordingState}, current: ${state.recordingState}")
                          }
@@ -4588,7 +4672,7 @@ index b17f6d3..05c2dc9 100644
                  }
                  previousState = state
              }
-@@ -957,6 +1361,23 @@ class LibrePodsService: Service() {
+@@ -957,6 +1395,23 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -4612,7 +4696,7 @@ index b17f6d3..05c2dc9 100644
      fun showIsland(
          device: Device<*, *, *>,
          type: IslandType = IslandType.CONNECTED,
-@@ -981,16 +1402,17 @@ class LibrePodsService: Service() {
+@@ -981,16 +1436,17 @@ class LibrePodsService: Service() {
                  }
  
                  if (settings.showIslandPopup) {
@@ -4634,7 +4718,7 @@ index b17f6d3..05c2dc9 100644
  
                      islandWindow.show(
                          name = metadata.name,
-@@ -1063,7 +1485,24 @@ class LibrePodsService: Service() {
+@@ -1063,7 +1519,24 @@ class LibrePodsService: Service() {
                          NotificationCompat.Builder(this, "device_${device.macAddress}")
                              .setSmallIcon(R.drawable.ic_airpods)
                              .setContentTitle(device.metadata.value.name)
@@ -4660,7 +4744,7 @@ index b17f6d3..05c2dc9 100644
                              .setContentIntent(pendingIntent)
                              .setCategory(Notification.CATEGORY_STATUS)
                              .setPriority(NotificationCompat.PRIORITY_LOW)
-@@ -1155,7 +1594,7 @@ class LibrePodsService: Service() {
+@@ -1155,7 +1628,7 @@ class LibrePodsService: Service() {
          }
      }
  
@@ -4669,7 +4753,7 @@ index b17f6d3..05c2dc9 100644
          val disconnectedNotificationChannel = NotificationChannel(
              "foreground_service_status",
              getString(R.string.foreground_service_status),
-@@ -1190,19 +1629,21 @@ class LibrePodsService: Service() {
+@@ -1190,19 +1663,21 @@ class LibrePodsService: Service() {
              .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
              .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
  
@@ -4695,7 +4779,7 @@ index b17f6d3..05c2dc9 100644
  
          val appWidgetManager = AppWidgetManager.getInstance(this)
          val componentName = ComponentName(this, BatteryWidget::class.java)
-@@ -1230,33 +1671,49 @@ class LibrePodsService: Service() {
+@@ -1230,33 +1705,49 @@ class LibrePodsService: Service() {
              val caseBattery =
                  device?.state?.value?.battery?.find { it.component == BatteryComponent.CASE }
  
@@ -4757,7 +4841,7 @@ index b17f6d3..05c2dc9 100644
              )
              it.setViewVisibility(
                  R.id.case_charging_icon,
-@@ -1299,8 +1756,12 @@ class LibrePodsService: Service() {
+@@ -1299,8 +1790,12 @@ class LibrePodsService: Service() {
  
          Log.d(TAG, "earPresence: $old -> $new")
  
@@ -6052,7 +6136,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..3086b3b 100644
+index f068de3..8d03ecf 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -6060,4 +6144,4 @@ index f068de3..3086b3b 100644
  patch=0
  stage=alpha
 -build=4
-+build=64
++build=65
