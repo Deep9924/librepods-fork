@@ -71,6 +71,23 @@ index 94bddb1..a9a5494 100644
              android:foregroundServiceType="connectedDevice"
              android:permission="android.permission.BLUETOOTH_CONNECT" />
          <service
+diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
+index d7bd438..0753b3f 100644
+--- a/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
++++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
+@@ -70,6 +70,12 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
+ 
+         runBlocking(Dispatchers.IO) {
+             appDataRepository.awaitInitialized()
++            val metrics = resources.displayMetrics
++            val currentIsland = appDataRepository.settings.value.islandSettings
++            val migratedIsland = currentIsland.migrateDesign4(metrics.widthPixels, metrics.density)
++            if (migratedIsland != currentIsland) {
++                appDataRepository.updateSettings { it.copy(islandSettings = migratedIsland) }
++            }
+         }
+ 
+         islandWindow = IslandWindow(applicationContext, appDataRepository.settings.value)
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/billing/FOSSBillingProvider.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/billing/FOSSBillingProvider.kt
 index e8c64a8..3544d73 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/billing/FOSSBillingProvider.kt
@@ -1407,7 +1424,7 @@ index a9c2602..fb32ade 100644
  sealed interface DeviceScreen : Screen {
      val macAddress: MacAddress
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..3bc26f4 100644
+index 16758cd..ecefd1d 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -1,36 +1,43 @@
@@ -1597,52 +1614,11 @@ index 16758cd..3bc26f4 100644
 +    forceControls: Boolean = false,
  ) {
      val density = LocalDensity.current
-+    val screenWidth = LocalContext.current.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f)
-+    val minHeaderWidth = with(density) { min(140.dp.toPx(), screenWidth) }
-+    val expandedWidth = islandSettings.expandedWidth.coerceIn(minHeaderWidth, screenWidth)
-+    val collapsedWidth = islandSettings.collapsedExpandedWidth.coerceIn(minHeaderWidth, expandedWidth)
-+    val compactWidth = islandSettings.compactWidth.coerceIn(min(48f, screenWidth), screenWidth)
-+    val headerHeight = with(density) { islandSettings.expandedHeight.coerceAtLeast(48.dp.toPx()) }
-+    val compactHeight = with(density) { islandSettings.compactHeight.coerceAtLeast(28.dp.toPx()) }
-+    val barHeight = islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp
-+    // Keep the label vertically centered in the space below the rail. A
-+    // small configured height cannot clip the control row or the label.
-+    val panelMinHeight = with(density) { (barHeight + 24.dp).toPx() }
-+    val controlsHeight = islandSettings.controlsExpandedHeight.coerceAtLeast(headerHeight + panelMinHeight)
-+
-+    var showControls by remember(showSession) { mutableStateOf(islandSettings.showListeningModeControl) }
-+    var interaction by remember(showSession) { mutableIntStateOf(0) }
-+    LaunchedEffect(islandSettings.showListeningModeControl) {
-+        showControls = islandSettings.showListeningModeControl
-+    }
-+    LaunchedEffect(islandState) {
-+        if (islandState != IslandState.EXPANDED) showControls = islandSettings.showListeningModeControl
-+    }
-+    val controlsVisible = islandState == IslandState.EXPANDED && (showControls || forceControls)
-+    val expanded = islandState != IslandState.COMPACT
-+    val targetWidth = when (islandState) {
-+        IslandState.EXPANDED -> if (controlsVisible) expandedWidth else collapsedWidth
-+        IslandState.COMPACT -> compactWidth
-+        IslandState.CLOSE -> 0f
-+    }
-+    val targetHeight = when (islandState) {
-+        IslandState.EXPANDED -> if (controlsVisible) controlsHeight else headerHeight
-+        IslandState.COMPACT, IslandState.CLOSE -> compactHeight
-+    }
-+    val targetRadius = if (expanded) islandSettings.expandedBorderRadius else islandSettings.compactBorderRadius
-+    val targetBorderWidth = if (expanded) islandSettings.expandedBorderWidth else islandSettings.compactBorderWidth
-+    val targetSmoothing = if (expanded && controlsVisible) 0.6f else 0f
- 
+-
 -    val animWidth = remember { Animatable(0f) }
 -    val animHeight = remember { Animatable(islandSettings.compactHeight) }
 -    val animRadius = remember { Animatable(0f) }
-+    val initialHeight = if (islandState == IslandState.EXPANDED) min(compactHeight, headerHeight * 0.42f) else compactHeight
-+    val animWidth = remember {
-+        Animatable(if (islandState == IslandState.EXPANDED) min(compactWidth, expandedWidth * 0.44f) else 0f)
-+    }
-+    val animHeight = remember { Animatable(initialHeight) }
-+    val animRadius = remember { Animatable(initialHeight / 2f) }
-     val animBorderWidth = remember { Animatable(0f) }
+-    val animBorderWidth = remember { Animatable(0f) }
 -
 -    val springSpec = spring<Float>(
 -        dampingRatio = if (islandState == IslandState.CLOSE) Spring.DampingRatioNoBouncy else Spring.DampingRatioNoBouncy,
@@ -1691,32 +1667,41 @@ index 16758cd..3bc26f4 100644
 -        if (islandState == IslandState.CLOSE) {
 -            onClosed()
 -        }
-+    val animSmoothing = remember { Animatable(0f) }
-+    val closeCallback by rememberUpdatedState(onClosed)
-+    LaunchedEffect(targetWidth, targetHeight, targetRadius, targetBorderWidth, targetSmoothing, islandState) {
-+        val closing = islandState == IslandState.CLOSE ||
-+            targetWidth < animWidth.value - 1f || targetHeight < animHeight.value - 1f
-+        val spec = spring<Float>(
-+            dampingRatio = if (closing) 0.80f else 0.79f,
-+            stiffness = if (closing) CloseStiffness else OpenStiffness,
-+            visibilityThreshold = 0.5f
-+        )
-+        val widthJob = launch { animWidth.animateTo(targetWidth, spec) }
-+        val heightJob = launch { animHeight.animateTo(targetHeight, spec) }
-+        val radiusJob = launch { animRadius.animateTo(targetRadius, spec) }
-+        val borderJob = launch { animBorderWidth.animateTo(targetBorderWidth, spec) }
-+        val smoothingJob = launch { animSmoothing.animateTo(targetSmoothing, spring(
-+            dampingRatio = if (closing) 0.80f else 0.79f,
-+            stiffness = if (closing) CloseStiffness else OpenStiffness,
-+            visibilityThreshold = 0.001f
-+        )) }
-+        widthJob.join()
-+        heightJob.join()
-+        radiusJob.join()
-+        borderJob.join()
-+        smoothingJob.join()
-+        if (islandState == IslandState.CLOSE) closeCallback()
++    val screenWidth = LocalContext.current.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f)
++    val minHeaderWidth = with(density) { min(140.dp.toPx(), screenWidth) }
++    val expandedWidth = islandSettings.expandedWidth.coerceIn(minHeaderWidth, screenWidth)
++    val collapsedWidth = islandSettings.collapsedExpandedWidth.coerceIn(minHeaderWidth, expandedWidth)
++    val compactWidth = islandSettings.compactWidth.coerceIn(min(48f, screenWidth), screenWidth)
++    val headerHeight = with(density) { islandSettings.expandedHeight.coerceAtLeast(48.dp.toPx()) }
++    val compactHeight = with(density) { islandSettings.compactHeight.coerceAtLeast(28.dp.toPx()) }
++    val barHeight = islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp
++    // Keep the label vertically centered in the space below the rail. A
++    // small configured height cannot clip the control row or the label.
++    val panelMinHeight = with(density) { (barHeight + 24.dp).toPx() }
++    val controlsHeight = islandSettings.controlsExpandedHeight.coerceAtLeast(headerHeight + panelMinHeight)
++
++    var showControls by remember(showSession) { mutableStateOf(islandSettings.showListeningModeControl) }
++    var interaction by remember(showSession) { mutableIntStateOf(0) }
++    LaunchedEffect(islandSettings.showListeningModeControl) {
++        showControls = islandSettings.showListeningModeControl
      }
++    LaunchedEffect(islandState) {
++        if (islandState != IslandState.EXPANDED) showControls = islandSettings.showListeningModeControl
++    }
++    val controlsVisible = islandState == IslandState.EXPANDED && (showControls || forceControls)
++    val expanded = islandState != IslandState.COMPACT
++    val targetWidth = when (islandState) {
++        IslandState.EXPANDED -> if (controlsVisible) expandedWidth else collapsedWidth
++        IslandState.COMPACT -> compactWidth
++        IslandState.CLOSE -> 0f
++    }
++    val targetHeight = when (islandState) {
++        IslandState.EXPANDED -> if (controlsVisible) controlsHeight else headerHeight
++        IslandState.COMPACT, IslandState.CLOSE -> compactHeight
++    }
++    val targetRadius = if (expanded) islandSettings.expandedBorderRadius else islandSettings.compactBorderRadius
++    val targetBorderWidth = if (expanded) islandSettings.expandedBorderWidth else islandSettings.compactBorderWidth
++    val targetSmoothing = if (expanded && controlsVisible) 0.6f else 0f
  
 -    val scale = remember { Animatable(0f) }
 -
@@ -1734,7 +1719,40 @@ index 16758cd..3bc26f4 100644
 -    )
 -
 -    val backgroundColor = islandSettings.expandedBackgroundColor.resolve()
--
++    val initialHeight = if (islandState == IslandState.EXPANDED) min(compactHeight, headerHeight * 0.42f) else compactHeight
++    val animWidth = remember(showSession) {
++        Animatable(if (islandState == IslandState.EXPANDED) min(compactWidth, expandedWidth * 0.44f) else 0f)
++    }
++    val animHeight = remember(showSession) { Animatable(initialHeight) }
++    val animRadius = remember(showSession) { Animatable(initialHeight / 2f) }
++    val animBorderWidth = remember(showSession) { Animatable(0f) }
++    val animSmoothing = remember(showSession) { Animatable(0f) }
++    val closeCallback by rememberUpdatedState(onClosed)
++    LaunchedEffect(showSession, targetWidth, targetHeight, targetRadius, targetBorderWidth, targetSmoothing, islandState) {
++        val closing = islandState == IslandState.CLOSE ||
++            targetWidth < animWidth.value - 1f || targetHeight < animHeight.value - 1f
++        val spec = spring<Float>(
++            dampingRatio = 0.86f,
++            stiffness = if (closing) CloseStiffness else OpenStiffness,
++            visibilityThreshold = 1f
++        )
++        val widthJob = launch { animWidth.animateTo(targetWidth, spec) }
++        val heightJob = launch { animHeight.animateTo(targetHeight, spec) }
++        val radiusJob = launch { animRadius.animateTo(targetRadius, spec) }
++        val borderJob = launch { animBorderWidth.animateTo(targetBorderWidth, spec) }
++        val smoothingJob = launch { animSmoothing.animateTo(targetSmoothing, spring(
++            dampingRatio = 0.86f,
++            stiffness = if (closing) CloseStiffness else OpenStiffness,
++            visibilityThreshold = 0.001f
++        )) }
++        widthJob.join()
++        heightJob.join()
++        radiusJob.join()
++        borderJob.join()
++        smoothingJob.join()
++        if (islandState == IslandState.CLOSE) closeCallback()
++    }
+ 
 -    val backgroundColorWithAlpha = animateColorAsState(
 -        targetValue = when (islandState) {
 -            IslandState.EXPANDED -> backgroundColor.copy(alpha = islandSettings.expandedBackgroundAlpha)
@@ -1814,7 +1832,7 @@ index 16758cd..3bc26f4 100644
 -        islandSettings.offsetY < 150f
 -
 -    val animationCoroutineScope = rememberCoroutineScope()
-+    val batteryProgress = remember { Animatable(0f) }
++    val batteryProgress = remember(showSession) { Animatable(0f) }
 +    LaunchedEffect(batteryLevel) {
 +        batteryProgress.animateTo(batteryLevel.coerceIn(0, 100) / 100f, tween(1100, easing = BatteryEasing))
 +    }
@@ -1846,7 +1864,7 @@ index 16758cd..3bc26f4 100644
 -                            awaitPointerEvent()
 -                            resetTimer()
 +                            val event = awaitPointerEvent()
-+                            if (event.changes.any { it.pressed != it.previousPressed }) interaction++
++                            if (event.changes.any { it.pressed && !it.previousPressed }) interaction++
                          }
                      }
                  }
@@ -1912,7 +1930,7 @@ index 16758cd..3bc26f4 100644
 -                                        )
 +            AnimatedVisibility(
 +                visible = islandState != IslandState.CLOSE,
-+                enter = fadeIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay)) + scaleIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay), initialScale = 0.97f),
++                enter = fadeIn(tween(90)),
 +                exit = fadeOut(tween(35)),
 +                modifier = Modifier.align(Alignment.TopCenter)
 +                    .requiredWidth(headerWidthDp)
@@ -2155,7 +2173,7 @@ index 16758cd..3bc26f4 100644
 -                enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
 -                exit = fadeOut(animationSpec = tween(100)),
 +                visible = controlsVisible,
-+                enter = fadeIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay)) + scaleIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay), initialScale = 0.97f),
++                enter = fadeIn(tween(90)),
 +                exit = fadeOut(tween(35)),
                  modifier = Modifier
 -                    .requiredHeightIn(min = 20.dp, max = 64.dp)
@@ -2243,7 +2261,7 @@ index 16758cd..3bc26f4 100644
 +        }
 +    }
 +    val selected = modes.indexOfFirst { it.value == noiseControlModeValue }.let { if (it < 0) 0 else it }
-+    val position by animateFloatAsState(selected.toFloat(), tween(380, easing = SelectionEasing))
++    val position by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.86f, stiffness = 380f))
 +    val density = LocalDensity.current
 +    val railColor = Color(0xFF222225)
 +    val roundedShape = RoundedCornerShape(percent = 50)
@@ -7507,7 +7525,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..56f260f 100644
+index f068de3..6b3c801 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -7515,20 +7533,4 @@ index f068de3..56f260f 100644
  patch=0
  stage=alpha
 -build=4
-+build=74
-diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
---- a/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
-+++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
-@@ -70,6 +70,12 @@
- 
-         runBlocking(Dispatchers.IO) {
-             appDataRepository.awaitInitialized()
-+            val metrics = resources.displayMetrics
-+            val currentIsland = appDataRepository.settings.value.islandSettings
-+            val migratedIsland = currentIsland.migrateDesign4(metrics.widthPixels, metrics.density)
-+            if (migratedIsland != currentIsland) {
-+                appDataRepository.updateSettings { it.copy(islandSettings = migratedIsland) }
-+            }
-         }
- 
-         islandWindow = IslandWindow(applicationContext, appDataRepository.settings.value)
++build=75
