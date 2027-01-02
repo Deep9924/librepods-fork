@@ -113,7 +113,7 @@ index e8c64a8..3544d73 100644
  
      override fun restorePurchases() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-index 7b7010b..238b1fe 100644
+index 7b7010b..707750d 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
 @@ -8,29 +8,80 @@ data class IslandSettings(
@@ -168,7 +168,7 @@ index 7b7010b..238b1fe 100644
 +    val layoutRevision: Int = 0
 +) {
 +    companion object {
-+        const val CURRENT_LAYOUT_REVISION = 4
++        const val CURRENT_LAYOUT_REVISION = 5
 +
 +        /** Reference 04 is 218 x 64dp collapsed and 226 x 129dp expanded.
 +         *  Geometry preferences remain in physical pixels where they were
@@ -1424,7 +1424,7 @@ index a9c2602..fb32ade 100644
  sealed interface DeviceScreen : Screen {
      val macAddress: MacAddress
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..ecefd1d 100644
+index 16758cd..d41f5fd 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -1,36 +1,43 @@
@@ -1540,10 +1540,10 @@ index 16758cd..ecefd1d 100644
 +
 +// Design 04: the shell has a continuous curve with the same spring response
 +// as the approved preview. The existing size settings are physical pixels.
-+private const val OpenStiffness = 438.65f // version 03: quicker 0.30s response
++private const val OpenStiffness = 650f // design 03: fast opening/expanding
 +private const val OpenRevealDelay = 100
 +private const val OpenRevealDuration = 70
-+private const val CloseStiffness = 341.51f // (2*pi / 0.34)^2
++private const val CloseStiffness = 550f
 +private val SelectionEasing = CubicBezierEasing(0.2f, 1.3f, 0.3f, 1f)
 +private val BatteryEasing = CubicBezierEasing(0.22f, 0.8f, 0.3f, 1f)
 +
@@ -1589,7 +1589,7 @@ index 16758cd..ecefd1d 100644
  
  @Composable
  fun IslandContent(
-@@ -77,401 +154,434 @@ fun IslandContent(
+@@ -77,401 +154,430 @@ fun IslandContent(
      batteryLevel: Int,
      reversed: Boolean,
      otherDeviceName: String?,
@@ -1677,7 +1677,7 @@ index 16758cd..ecefd1d 100644
 +    val barHeight = islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp
 +    // Keep the label vertically centered in the space below the rail. A
 +    // small configured height cannot clip the control row or the label.
-+    val panelMinHeight = with(density) { (barHeight + 24.dp).toPx() }
++    val panelMinHeight = with(density) { (barHeight + 16.dp).toPx() }
 +    val controlsHeight = islandSettings.controlsExpandedHeight.coerceAtLeast(headerHeight + panelMinHeight)
 +
 +    var showControls by remember(showSession) { mutableStateOf(islandSettings.showListeningModeControl) }
@@ -2294,7 +2294,7 @@ index 16758cd..ecefd1d 100644
 +                modes.forEachIndexed { index, mode ->
 +                    val checked = index == selected
 +                    val modeLabel = stringResource(mode.label)
-+                    val tint by animateColorAsState(if (checked) Color.White else Color(0xFFBCBCC4), tween(150))
++                    val tint = if (checked) Color.White else Color(0xFFBCBCC4)
 +                    Box(
 +                        modifier = Modifier
 +                            .weight(1f)
@@ -2337,13 +2337,9 @@ index 16758cd..ecefd1d 100644
 +            }
 +        }
 +        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-+            AnimatedContent(
-+                targetState = modes[selected].label,
-+                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(90)) },
-+                label = "Active listening mode"
-+            ) { label ->
++            run {
 +                Text(
-+                    text = stringResource(label),
++                    text = stringResource(modes[selected].label),
 +                    color = labelColor.copy(alpha = 0.88f),
 +                    style = MaterialTheme.typography.labelMedium,
 +                    fontSize = 12.sp,
@@ -4229,7 +4225,7 @@ index d78be15..72af406 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..d915279 100644
+index 0310ee8..a862ab6 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
@@ -4272,7 +4268,7 @@ index 0310ee8..d915279 100644
 +    val minHeaderHeight = with(density) { 48.dp.toPx() }
 +    val minWidth = minOf(with(density) { 140.dp.toPx() }, screenWidth.toFloat())
 +    val minControlsHeight = islandSettings.expandedHeight.coerceAtLeast(minHeaderHeight) +
-+        with(density) { (islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp + 24.dp).toPx() }
++        with(density) { (islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp + 16.dp).toPx() }
 +    val maxControlsHeight = maxOf(screenHeight / 3f, minControlsHeight + 1f)
  
      StyledScaffold(
@@ -7525,7 +7521,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..6b3c801 100644
+index f068de3..b6c69ae 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -7533,4 +7529,4 @@ index f068de3..6b3c801 100644
  patch=0
  stage=alpha
 -build=4
-+build=75
++build=76
