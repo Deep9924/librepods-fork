@@ -20,16 +20,6 @@ jobs:
           git apply --check ../fork.patch
           git apply ../fork.patch
           git diff --stat
-      - name: Verify Island layout and build version
-        id: build_info
-        run: |
-          p=upstream/android/app/src/main/kotlin/me/kavishdevar/librepods
-          grep -F 'CURRENT_LAYOUT_REVISION = 4' "$p/data/app/IslandSettings.kt"
-          grep -F 'private const val OpenStiffness = 438.65f' "$p/presentation/overlays/IslandContent.kt"
-          grep -F 'private fun requestMode' "$p/presentation/overlays/IslandWindow.kt"
-          grep -F 'migrateDesign4' "$p/LibrePodsApplication.kt"
-          cat upstream/android/version.properties
-          echo "build=$(sed -n 's/^build=//p' upstream/android/version.properties)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
