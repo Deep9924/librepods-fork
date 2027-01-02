@@ -1119,7 +1119,7 @@ index 79cf3a1..af00551 100644
              if (adaptiveVolumeCapability) {
                  styledToggle(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-index 7f86743..04a0594 100644
+index 7f86743..98dc07c 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 @@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Spacer
@@ -1130,7 +1130,17 @@ index 7f86743..04a0594 100644
  import androidx.compose.foundation.layout.height
  import androidx.compose.foundation.layout.padding
  import androidx.compose.foundation.layout.size
-@@ -169,14 +170,14 @@ fun NoiseControlSettings(
+@@ -115,7 +116,8 @@ fun NoiseControlSettings(
+     onNoiseControlModeChanged: (Int) -> Unit,
+     adaptiveStrength: Int = 0,
+     onAdaptiveStrengthChanged: (Int) -> Unit,
+-    showLabels: Boolean = true
++    showLabels: Boolean = true,
++    iconSize: Float = 48f
+ ) {
+     val design = LocalDesign.current
+ 
+@@ -169,14 +171,14 @@ fun NoiseControlSettings(
                      )
                  }
                  Row(
@@ -1147,7 +1157,7 @@ index 7f86743..04a0594 100644
                          ) {
                              ToggleButton(
                                  checked = selectedMode == mode,
-@@ -191,12 +192,13 @@ fun NoiseControlSettings(
+@@ -191,12 +193,13 @@ fun NoiseControlSettings(
                                      else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                  },
                                  colors = ToggleButtonDefaults.colors(containerColor = if (showLabels) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow),
@@ -1159,52 +1169,52 @@ index 7f86743..04a0594 100644
                                      bitmap = ImageBitmap.imageResource(iconRes),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(42.dp),
-+                                    modifier = Modifier.size(if (showLabels) 42.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
++                                    modifier = Modifier.size(if (showLabels) 42.dp else 48.dp).graphicsLayer(scaleX = if (showLabels) 1f else iconSize / 48f, scaleY = if (showLabels) 1f else iconSize / 48f),
                                      tint = if (selectedMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -413,7 +415,7 @@ fun NoiseControlSettings(
+@@ -413,7 +416,7 @@ fun NoiseControlSettings(
                                  Icon(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(36.dp),
-+                                    modifier = Modifier.size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
++                                    modifier = Modifier.size(if (showLabels) 36.dp else 48.dp).graphicsLayer(scaleX = if (showLabels) 1f else iconSize / 48f, scaleY = if (showLabels) 1f else iconSize / 48f),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -445,7 +447,7 @@ fun NoiseControlSettings(
+@@ -445,7 +448,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_transparency),
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
++                                        .size(if (showLabels) 36.dp else 48.dp).graphicsLayer(scaleX = if (showLabels) 1f else iconSize / 48f, scaleY = if (showLabels) 1f else iconSize / 48f),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -522,7 +524,7 @@ fun NoiseControlSettings(
+@@ -522,7 +525,7 @@ fun NoiseControlSettings(
                                          bitmap = ImageBitmap.imageResource(R.drawable.ic_adaptive),
                                          contentDescription = null,
                                          modifier = Modifier
 -                                            .size(36.dp),
-+                                            .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
++                                            .size(if (showLabels) 36.dp else 48.dp).graphicsLayer(scaleX = if (showLabels) 1f else iconSize / 48f, scaleY = if (showLabels) 1f else iconSize / 48f),
                                          tint = MaterialTheme.colorScheme.onSurface,
                                      )
                                  }
-@@ -569,7 +571,7 @@ fun NoiseControlSettings(
+@@ -569,7 +572,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
++                                        .size(if (showLabels) 36.dp else 48.dp).graphicsLayer(scaleX = if (showLabels) 1f else iconSize / 48f, scaleY = if (showLabels) 1f else iconSize / 48f),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -738,7 +740,7 @@ fun NoiseControlSettings(
+@@ -738,7 +741,7 @@ fun NoiseControlSettings(
                              bitmap = it,
                              contentDescription = null,
                              modifier = Modifier
 -                                .size(36.dp),
-+                                .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
++                                .size(if (showLabels) 36.dp else 48.dp).graphicsLayer(scaleX = if (showLabels) 1f else iconSize / 48f, scaleY = if (showLabels) 1f else iconSize / 48f),
                              tint = MaterialTheme.colorScheme.onSurface
                          )
                      }
@@ -1277,7 +1287,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..3745890 100644
+index 16758cd..bed97ba 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1435,6 +1445,16 @@ index 16758cd..3745890 100644
                      .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
                      .weight(1f)
              ) {
+@@ -442,7 +431,8 @@ fun IslandContent(
+                         onNoiseControlModeChanged = onNoiseControlModeChanged,
+                         adaptiveStrength = adaptiveStrength,
+                         onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
+-                        showLabels = false
++                        showLabels = false,
++                        iconSize = islandSettings.modeIconSize
+                     )
+                 }
+             }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 index 78ae9e0..cb93418 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
@@ -2785,7 +2805,7 @@ index ff2bbdc..ea08f92 100644
                  contentText =  stringResource(R.string.reset_app_settings),
                  onClick = viewModel::showResetDialog,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt
-index c6c5d76..87f17ec 100644
+index c6c5d76..95da57b 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactCustomizeScreen.kt
 @@ -57,7 +57,7 @@ fun IslandCompactCustomizeRoute(
@@ -2797,6 +2817,15 @@ index c6c5d76..87f17ec 100644
  
      DisposableEffect(Unit) {
          onDispose {
+@@ -91,7 +91,7 @@ fun IslandCompactCustomizeRoute(
+             )
+         },
+         hideIsland = {
+-            islandWindow.changeState(previousState)
++            islandWindow.close()
+         },
+         updateIslandSettings = { islandSettings ->
+             viewModel.updateSettings {
 @@ -176,7 +176,7 @@ fun IslandCompactCustomizeScreen(
                  // show color picker for custom color
  
@@ -2825,7 +2854,7 @@ index c6c5d76..87f17ec 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
-index 9116b85..4901fa9 100644
+index 9116b85..7851f98 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandCompactSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandCompactSizeAndPositionRoute(
@@ -2837,6 +2866,15 @@ index 9116b85..4901fa9 100644
  
      DisposableEffect(Unit) {
          onDispose {
+@@ -86,7 +86,7 @@ fun IslandCompactSizeAndPositionRoute(
+             )
+         },
+         hideIsland = {
+-            islandWindow.changeState(previousState)
++            islandWindow.close()
+         }
+     )
+ }
 @@ -126,7 +126,7 @@ fun IslandCompactSizeAndPositionScreen(
                  verticalArrangement = Arrangement.spacedBy(16.dp)
              ) {
@@ -2874,7 +2912,7 @@ index 9116b85..4901fa9 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
-index d78be15..2c0afb4 100644
+index d78be15..72af406 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 @@ -55,7 +55,7 @@ fun IslandExpandedCustomizeRoute(
@@ -2886,7 +2924,7 @@ index d78be15..2c0afb4 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -85,7 +85,8 @@ fun IslandExpandedCustomizeRoute(
+@@ -85,11 +85,12 @@ fun IslandExpandedCustomizeRoute(
          showIsland = {
              islandWindow.show(
                  forcedState = IslandState.EXPANDED,
@@ -2896,6 +2934,11 @@ index d78be15..2c0afb4 100644
              )
          },
          hideIsland = {
+-            islandWindow.changeState(previousState)
++            islandWindow.close()
+         }
+     )
+ }
 @@ -166,7 +167,7 @@ fun IslandExpandedSettingsScreen(
                  // show color picker for custom color
  
@@ -2933,7 +2976,7 @@ index d78be15..2c0afb4 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..d09dd37 100644
+index 0310ee8..3989605 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
@@ -2945,7 +2988,7 @@ index 0310ee8..d09dd37 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -82,7 +82,8 @@ fun IslandExpandedSizeAndPositionRoute(
+@@ -82,11 +82,12 @@ fun IslandExpandedSizeAndPositionRoute(
          showIsland = {
              islandWindow.show(
                  forcedState = IslandState.EXPANDED,
@@ -2955,6 +2998,11 @@ index 0310ee8..d09dd37 100644
              )
          },
          hideIsland = {
+-            islandWindow.changeState(previousState)
++            islandWindow.close()
+         }
+     )
+ }
 @@ -125,7 +126,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  verticalArrangement = Arrangement.spacedBy(16.dp)
              ) {
@@ -2991,7 +3039,7 @@ index 0310ee8..d09dd37 100644
                      value = islandSettings.expandedWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -182,6 +183,30 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -182,6 +183,42 @@ fun IslandExpandedSizeAndPositionScreen(
                      independent = true
                  )
  
@@ -3004,6 +3052,18 @@ index 0310ee8..d09dd37 100644
 +                        )
 +                    },
 +                    valueRange = 0f..(screenHeight / 3f),
++                    independent = true
++                )
++
++                StyledSlider(
++                    label = "Mode icon size (${islandSettings.modeIconSize.toInt()})",
++                    value = islandSettings.modeIconSize,
++                    onValueChange = {
++                        updateIslandSettings(
++                            islandSettings.copy(modeIconSize = it)
++                        )
++                    },
++                    valueRange = 24f..64f,
 +                    independent = true
 +                )
 +
@@ -3022,6 +3082,19 @@ index 0310ee8..d09dd37 100644
                  StyledButton(
                      modifier = Modifier.fillMaxWidth(),
                      onClick = { resetSettings() },
+diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
+index d848ea4..152ea65 100644
+--- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
++++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
+@@ -110,7 +110,7 @@ fun IslandSettingsRoute(
+             )
+         },
+         hideIsland = {
+-            islandWindow.changeState(previousState)
++            islandWindow.close()
+         }
+     )
+ }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
 index 4ea3d6a..5f9e37e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
@@ -5979,7 +6052,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..03a9574 100644
+index f068de3..3086b3b 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5987,4 +6060,4 @@ index f068de3..03a9574 100644
  patch=0
  stage=alpha
 -build=4
-+build=63
++build=64
