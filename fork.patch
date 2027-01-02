@@ -96,24 +96,26 @@ index e8c64a8..3544d73 100644
  
      override fun restorePurchases() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-index 7b7010b..a6f17bc 100644
+index 7b7010b..238b1fe 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-@@ -8,25 +8,30 @@ data class IslandSettings(
+@@ -8,29 +8,80 @@ data class IslandSettings(
      val keepCompactVisible: Boolean = false,
  
      val showListeningModeControl: Boolean = false,
-+    val listeningModeButtonHeight: Float = 48f,
-+    val controlsExpandedHeight: Float = 420f,
-+    val modeIconSize: Float = 48f,
-+    val modeControlHorizontalInset: Float = 6f,
++    val listeningModeButtonHeight: Float = 41f,
++    val controlsExpandedHeight: Float = 387f,
++    val modeIconSize: Float = 32f,
++    val modeControlHorizontalInset: Float = 10f,
 +    val modeSelectionInset: Float = 3f,
  
 -    val expandedHeight: Float = 300f,
 -    val expandedWidth: Float = 800f,
-+    val expandedHeight: Float = 200f,
-+    val expandedWidth: Float = 700f,
-     val expandedBorderRadius: Float = 85f,
+-    val expandedBorderRadius: Float = 85f,
++    val expandedHeight: Float = 192f,
++    val expandedWidth: Float = 678f,
++    val collapsedExpandedWidth: Float = 654f,
++    val expandedBorderRadius: Float = 90f,
      val expandedBorderWidth: Float = 0f,
      val expandedBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
 -    val expandedBackgroundAlpha: Float = 0.95f,
@@ -123,18 +125,72 @@ index 7b7010b..a6f17bc 100644
      val expandedBatteryStyle: OverlayBatteryStyle = OverlayBatteryStyle.CIRCLE_TEXT,
  
 -    val fontSize: Float = 20f,
-+    val fontSize: Float = 16f,
++    val fontSize: Float = 14f,
  
-     val compactHeight: Float = 85f,
+-    val compactHeight: Float = 85f,
++    val compactHeight: Float = 90f,
      val compactWidth: Float = 300f,
-     val compactBorderRadius: Float = 100f,
-     val compactBorderWidth: Float = 1f,
+-    val compactBorderRadius: Float = 100f,
+-    val compactBorderWidth: Float = 1f,
++    val compactBorderRadius: Float = 45f,
++    val compactBorderWidth: Float = 0f,
      val compactBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
--    val compactBackgroundAlpha: Float = 1f,
-+    val compactBackgroundAlpha: Float = 0.95f,
+     val compactBackgroundAlpha: Float = 1f,
      val compactUseMonochrome: Boolean = false,
-     val compactOpenAppOnTap: Boolean = true,
+-    val compactOpenAppOnTap: Boolean = true,
++    val compactOpenAppOnTap: Boolean = false,
      val compactBatteryStyle: OverlayBatteryStyle = OverlayBatteryStyle.CIRCLE,
+ 
+     val offsetY: Float = 32f,
+-    val offsetX: Float = 0f
+-)
++    val offsetX: Float = 0f,
++
++    // Zero is deliberately the serialization default: old CBOR settings
++    // omit this field and must migrate once, rather than mask the new design.
++    val layoutRevision: Int = 0
++) {
++    companion object {
++        const val CURRENT_LAYOUT_REVISION = 4
++
++        /** Reference 04 is 218 x 64dp collapsed and 226 x 129dp expanded.
++         *  Geometry preferences remain in physical pixels where they were
++         *  before; the control rail, font and insets remain dp/sp. */
++        fun design4Defaults(screenWidthPx: Int, density: Float): IslandSettings {
++            val d = density.coerceAtLeast(0.5f)
++            val scale = minOf(1f, screenWidthPx.coerceAtLeast(1) / (226f * d) * 0.78f)
++            val px = d * scale
++            return IslandSettings(
++                expandedWidth = 226f * px,
++                collapsedExpandedWidth = 218f * px,
++                expandedHeight = 64f * px,
++                controlsExpandedHeight = 129f * px,
++                expandedBorderRadius = 30f * px,
++                listeningModeButtonHeight = 41f * scale,
++                modeIconSize = 32f * scale,
++                modeControlHorizontalInset = 10f * scale,
++                modeSelectionInset = 3f * scale,
++                compactWidth = 100f * px,
++                compactHeight = 30f * px,
++                compactBorderRadius = 15f * px,
++                offsetY = 12f * d,
++                layoutRevision = CURRENT_LAYOUT_REVISION
++            )
++        }
++    }
++
++    /** Apply the requested visual preset once without resetting device data,
++     *  custom offset, or compact visibility. Later user edits are retained. */
++    fun migrateDesign4(screenWidthPx: Int, density: Float): IslandSettings {
++        if (layoutRevision >= CURRENT_LAYOUT_REVISION) return this
++        return design4Defaults(screenWidthPx, density).copy(
++            enableExpanded = enableExpanded,
++            keepCompactVisible = keepCompactVisible,
++            offsetX = offsetX,
++            offsetY = offsetY
++        )
++    }
++}
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/LibrePodsIntents.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/LibrePodsIntents.kt
 index f98a06f..49cf237 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/LibrePodsIntents.kt
@@ -1351,7 +1407,7 @@ index a9c2602..fb32ade 100644
  sealed interface DeviceScreen : Screen {
      val macAddress: MacAddress
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..04ca20e 100644
+index 16758cd..3bc26f4 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -1,36 +1,43 @@
@@ -1403,11 +1459,12 @@ index 16758cd..04ca20e 100644
  import androidx.compose.foundation.shape.RoundedCornerShape
  import androidx.compose.material3.Icon
  import androidx.compose.material3.MaterialTheme
-@@ -38,24 +45,39 @@ import androidx.compose.material3.Text
+@@ -38,37 +45,107 @@ import androidx.compose.material3.Text
  import androidx.compose.material3.contentColorFor
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
 +import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.remember
 -import androidx.compose.runtime.rememberCoroutineScope
@@ -1434,6 +1491,8 @@ index 16758cd..04ca20e 100644
 +import androidx.compose.ui.res.painterResource
  import androidx.compose.ui.res.stringResource
 +import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
  import androidx.compose.ui.text.font.FontWeight
  import androidx.compose.ui.text.style.TextAlign
  import androidx.compose.ui.text.style.TextOverflow
@@ -1444,8 +1503,10 @@ index 16758cd..04ca20e 100644
 +import androidx.compose.ui.unit.LayoutDirection
  import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.sp
++import kotlinx.coroutines.delay
  import kotlinx.coroutines.launch
-@@ -64,11 +86,60 @@ import me.kavishdevar.librepods.data.app.IslandSettings
+ import me.kavishdevar.librepods.R
+ import me.kavishdevar.librepods.data.app.IslandSettings
  import me.kavishdevar.librepods.data.app.OverlayBackgroundColor
  import me.kavishdevar.librepods.data.app.OverlayBatteryStyle
  import me.kavishdevar.librepods.data.app.resolve
@@ -1462,7 +1523,9 @@ index 16758cd..04ca20e 100644
 +
 +// Design 04: the shell has a continuous curve with the same spring response
 +// as the approved preview. The existing size settings are physical pixels.
-+private const val OpenStiffness = 246.74f // (2*pi / 0.40)^2
++private const val OpenStiffness = 438.65f // version 03: quicker 0.30s response
++private const val OpenRevealDelay = 100
++private const val OpenRevealDuration = 70
 +private const val CloseStiffness = 341.51f // (2*pi / 0.34)^2
 +private val SelectionEasing = CubicBezierEasing(0.2f, 1.3f, 0.3f, 1f)
 +private val BatteryEasing = CubicBezierEasing(0.22f, 0.8f, 0.3f, 1f)
@@ -1509,7 +1572,7 @@ index 16758cd..04ca20e 100644
  
  @Composable
  fun IslandContent(
-@@ -77,401 +148,389 @@ fun IslandContent(
+@@ -77,401 +154,434 @@ fun IslandContent(
      batteryLevel: Int,
      reversed: Boolean,
      otherDeviceName: String?,
@@ -1523,7 +1586,9 @@ index 16758cd..04ca20e 100644
      onClosed: () -> Unit = {},
 -    resetTimer: () -> Unit = {},
 -
-+    resetTimer: (Long) -> Unit = {},
++    onAutoClose: () -> Unit = {},
++    keepOpen: Boolean = false,
++    showSession: Int = 0,
      showOffListeningMode: Boolean,
      noiseControlModeValue: Int,
      onNoiseControlModeChanged: (Int) -> Unit,
@@ -1533,7 +1598,9 @@ index 16758cd..04ca20e 100644
  ) {
      val density = LocalDensity.current
 +    val screenWidth = LocalContext.current.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f)
-+    val expandedWidth = islandSettings.expandedWidth.coerceIn(min(320f, screenWidth), screenWidth)
++    val minHeaderWidth = with(density) { min(140.dp.toPx(), screenWidth) }
++    val expandedWidth = islandSettings.expandedWidth.coerceIn(minHeaderWidth, screenWidth)
++    val collapsedWidth = islandSettings.collapsedExpandedWidth.coerceIn(minHeaderWidth, expandedWidth)
 +    val compactWidth = islandSettings.compactWidth.coerceIn(min(48f, screenWidth), screenWidth)
 +    val headerHeight = with(density) { islandSettings.expandedHeight.coerceAtLeast(48.dp.toPx()) }
 +    val compactHeight = with(density) { islandSettings.compactHeight.coerceAtLeast(28.dp.toPx()) }
@@ -1543,7 +1610,8 @@ index 16758cd..04ca20e 100644
 +    val panelMinHeight = with(density) { (barHeight + 24.dp).toPx() }
 +    val controlsHeight = islandSettings.controlsExpandedHeight.coerceAtLeast(headerHeight + panelMinHeight)
 +
-+    var showControls by remember { mutableStateOf(islandSettings.showListeningModeControl) }
++    var showControls by remember(showSession) { mutableStateOf(islandSettings.showListeningModeControl) }
++    var interaction by remember(showSession) { mutableIntStateOf(0) }
 +    LaunchedEffect(islandSettings.showListeningModeControl) {
 +        showControls = islandSettings.showListeningModeControl
 +    }
@@ -1553,7 +1621,7 @@ index 16758cd..04ca20e 100644
 +    val controlsVisible = islandState == IslandState.EXPANDED && (showControls || forceControls)
 +    val expanded = islandState != IslandState.COMPACT
 +    val targetWidth = when (islandState) {
-+        IslandState.EXPANDED -> expandedWidth
++        IslandState.EXPANDED -> if (controlsVisible) expandedWidth else collapsedWidth
 +        IslandState.COMPACT -> compactWidth
 +        IslandState.CLOSE -> 0f
 +    }
@@ -1629,7 +1697,7 @@ index 16758cd..04ca20e 100644
 +        val closing = islandState == IslandState.CLOSE ||
 +            targetWidth < animWidth.value - 1f || targetHeight < animHeight.value - 1f
 +        val spec = spring<Float>(
-+            dampingRatio = if (closing) 0.80f else 0.74f,
++            dampingRatio = if (closing) 0.80f else 0.79f,
 +            stiffness = if (closing) CloseStiffness else OpenStiffness,
 +            visibilityThreshold = 0.5f
 +        )
@@ -1637,7 +1705,11 @@ index 16758cd..04ca20e 100644
 +        val heightJob = launch { animHeight.animateTo(targetHeight, spec) }
 +        val radiusJob = launch { animRadius.animateTo(targetRadius, spec) }
 +        val borderJob = launch { animBorderWidth.animateTo(targetBorderWidth, spec) }
-+        val smoothingJob = launch { animSmoothing.animateTo(targetSmoothing, spec) }
++        val smoothingJob = launch { animSmoothing.animateTo(targetSmoothing, spring(
++            dampingRatio = if (closing) 0.80f else 0.79f,
++            stiffness = if (closing) CloseStiffness else OpenStiffness,
++            visibilityThreshold = 0.001f
++        )) }
 +        widthJob.join()
 +        heightJob.join()
 +        radiusJob.join()
@@ -1658,20 +1730,8 @@ index 16758cd..04ca20e 100644
 -            IslandState.COMPACT -> 8f
 -            else -> 0f
 -        },
-+    val widthDp = with(density) { animWidth.value.coerceIn(1f, screenWidth).toDp() }
-+    val heightDp = with(density) { animHeight.value.coerceAtLeast(1f).toDp() }
-+    val borderWidthDp = with(density) { animBorderWidth.value.coerceAtLeast(0f).toDp() }
-+    val headerWidthDp = with(density) { ((if (expanded) expandedWidth else compactWidth).toDp() - 8.dp).coerceAtLeast(1.dp) }
-+    val headerHeightDp = with(density) { ((if (expanded) headerHeight else compactHeight).toDp() - 8.dp).coerceAtLeast(20.dp) }
-+    val panelHeightDp = with(density) { (controlsHeight - headerHeight).toDp() }
-+    val shape = ContinuousIslandShape(animRadius.value, animSmoothing.value)
-+    val backgroundSetting = if (expanded) islandSettings.expandedBackgroundColor else islandSettings.compactBackgroundColor
-+    val baseColor = backgroundSetting.resolve()
-+    val background by animateColorAsState(
-+        targetValue = baseColor.copy(alpha = if (islandState == IslandState.CLOSE) 0f else
-+            (if (expanded) islandSettings.expandedBackgroundAlpha else islandSettings.compactBackgroundAlpha)),
-         animationSpec = tween(100)
-     )
+-        animationSpec = tween(100)
+-    )
 -
 -    val backgroundColor = islandSettings.expandedBackgroundColor.resolve()
 -
@@ -1681,8 +1741,20 @@ index 16758cd..04ca20e 100644
 -            IslandState.COMPACT -> Color.Black
 -            IslandState.CLOSE -> backgroundColor.copy(alpha = 0f)
 -        },
--        animationSpec = tween(100)
--    )
++    val widthDp = with(density) { animWidth.value.coerceIn(1f, screenWidth).toDp() }
++    val heightDp = with(density) { animHeight.value.coerceAtLeast(1f).toDp() }
++    val borderWidthDp = with(density) { animBorderWidth.value.coerceAtLeast(0f).toDp() }
++    val headerWidthDp = with(density) { (if (expanded) collapsedWidth else compactWidth).toDp().coerceAtLeast(1.dp) }
++    val headerHeightDp = with(density) { (if (expanded) headerHeight else compactHeight).toDp().coerceAtLeast(20.dp) }
++    val panelHeightDp = with(density) { (controlsHeight - headerHeight).toDp() }
++    val shape = ContinuousIslandShape(animRadius.value, animSmoothing.value)
++    val backgroundSetting = if (expanded) islandSettings.expandedBackgroundColor else islandSettings.compactBackgroundColor
++    val baseColor = if (backgroundSetting is OverlayBackgroundColor.Default) Color.Black else backgroundSetting.resolve()
++    val background by animateColorAsState(
++        targetValue = baseColor.copy(alpha = if (islandState == IslandState.CLOSE) 0f else
++            (if (expanded) islandSettings.expandedBackgroundAlpha else islandSettings.compactBackgroundAlpha)),
+         animationSpec = tween(100)
+     )
 -
 -    val textColor = if (islandSettings.expandedBackgroundColor is OverlayBackgroundColor.Default) Color.White else contentColorFor(backgroundColor)
 -    val shape = RoundedCornerShape(with(density) { animRadius.value.toDp() } )
@@ -1695,18 +1767,11 @@ index 16758cd..04ca20e 100644
 -        IslandType.MOVED_TO_OTHER_DEVICE -> {
 -            if (otherDeviceName.isNullOrEmpty()) {
 -                Log.w("IslandWindow", "Other device name is null or empty for MOVED_TO_OTHER_DEVICE type")
--            }
--            if (reversed) {
--                stringResource(R.string.island_moved_to_other_device_reversed_text)
--            } else {
--                stringResource(R.string.island_moved_to_other_device_text, otherDeviceName ?: "")
--            }
--        }
 +        IslandType.MOVED_TO_OTHER_DEVICE -> if (reversed) {
 +            stringResource(R.string.island_moved_to_other_device_reversed_text)
 +        } else stringResource(R.string.island_moved_to_other_device_text, otherDeviceName.orEmpty())
 +    }
-+    val currentResetTimer by rememberUpdatedState(resetTimer)
++    val currentAutoClose by rememberUpdatedState(onAutoClose)
 +    val currentChangeState by rememberUpdatedState(changeState)
 +    val currentOpenApp by rememberUpdatedState(openApp)
 +    val currentSettings by rememberUpdatedState(islandSettings)
@@ -1716,7 +1781,31 @@ index 16758cd..04ca20e 100644
 +
 +    fun toggleControls() {
 +        showControls = !showControls
-+        currentResetTimer(if (showControls || currentForceControls) 8000L else 4500L)
++        interaction++
++    }
++
++    // Use one idle controller for real popups and settings previews. A preview
++    // can collapse its controls, but only a live popup is dismissed.
++    LaunchedEffect(showSession, interaction, islandState, controlsVisible, keepOpen, forceControls, islandSettings.keepCompactVisible) {
++        when {
++            islandState == IslandState.CLOSE || forceControls -> Unit
++            controlsVisible -> {
++                delay(8000L)
++                showControls = false
+             }
+-            if (reversed) {
+-                stringResource(R.string.island_moved_to_other_device_reversed_text)
+-            } else {
+-                stringResource(R.string.island_moved_to_other_device_text, otherDeviceName ?: "")
++            keepOpen -> Unit
++            islandState == IslandState.COMPACT && islandSettings.keepCompactVisible -> Unit
++            else -> {
++                delay(4500L)
++                if (islandState == IslandState.EXPANDED && islandSettings.keepCompactVisible) {
++                    currentChangeState(IslandState.COMPACT, true)
++                } else currentAutoClose()
+             }
+         }
      }
  
 -    val listeningModeControlHeight = with(density) { if (islandSettings.showListeningModeControl) 72.dp.toPx() else 0f }
@@ -1732,9 +1821,10 @@ index 16758cd..04ca20e 100644
  
      Box(
          modifier = Modifier
-             .requiredSize(width = widthDp, height = heightDp)
-             .padding(4.dp),
+-            .requiredSize(width = widthDp, height = heightDp)
+-            .padding(4.dp),
 -        contentAlignment = Alignment.Center
++            .requiredSize(width = widthDp, height = heightDp),
 +        contentAlignment = Alignment.TopCenter
      ) {
 -        Column(
@@ -1753,9 +1843,10 @@ index 16758cd..04ca20e 100644
                  .pointerInput(Unit) {
                      awaitPointerEventScope {
                          while (true) {
-                             awaitPointerEvent()
+-                            awaitPointerEvent()
 -                            resetTimer()
-+                            currentResetTimer(if (currentControlsVisible) 8000L else 4500L)
++                            val event = awaitPointerEvent()
++                            if (event.changes.any { it.pressed != it.previousPressed }) interaction++
                          }
                      }
                  }
@@ -1821,7 +1912,7 @@ index 16758cd..04ca20e 100644
 -                                        )
 +            AnimatedVisibility(
 +                visible = islandState != IslandState.CLOSE,
-+                enter = fadeIn(tween(50, delayMillis = 170)) + scaleIn(tween(50, delayMillis = 170), initialScale = 0.95f),
++                enter = fadeIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay)) + scaleIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay), initialScale = 0.97f),
 +                exit = fadeOut(tween(35)),
 +                modifier = Modifier.align(Alignment.TopCenter)
 +                    .requiredWidth(headerWidthDp)
@@ -1947,7 +2038,8 @@ index 16758cd..04ca20e 100644
 -                        exit = fadeOut(animationSpec = tween(100)),
 +                    // Round items are aligned with the centres of the shell's
 +                    // two curved ends, even when the user resizes the island.
-+                    val iconSize = minOf(headerHeightDp * 0.68f, headerWidthDp * if (expanded) 0.24f else 0.42f, 64.dp)
++                    val iconSize = minOf(headerHeightDp * 0.72f, headerWidthDp * if (expanded) 0.24f else 0.42f, 64.dp)
++                    val ringSize = minOf(headerHeightDp * 0.58f, headerWidthDp * if (expanded) 0.19f else 0.42f, 50.dp)
 +                    val endPadding = ((headerHeightDp - iconSize) / 2f).coerceIn(0.dp, headerWidthDp * 0.07f)
 +                    Row(
 +                        modifier = Modifier.fillMaxSize().padding(horizontal = endPadding),
@@ -1998,9 +2090,9 @@ index 16758cd..04ca20e 100644
 -                            (maxHeight / 2.5f).toSp()
 +                        if (expanded) {
 +                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-+                                if (islandSettings.fontSize > 15) {
++                                if (headerHeightDp >= 42.dp) {
 +                                    Text(typeText, color = textColor.copy(alpha = 0.6f),
-+                                        fontSize = (islandSettings.fontSize * 0.65f).sp,
++                                        fontSize = (islandSettings.fontSize * 0.73f).sp,
 +                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
 +                                }
 +                                Text(
@@ -2020,7 +2112,7 @@ index 16758cd..04ca20e 100644
 +                        val batteryColor = if (batteryLevel > 25) {
 +                            if (baseColor.luminance() < 0.5f) Color(0xFF38E678) else Color(0xFF35C759)
 +                        } else Color(0xFFFC4244)
-+                        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
++                        Box(Modifier.size(ringSize), contentAlignment = Alignment.Center) {
 +                            if (showRing) {
 +                                Canvas(Modifier.fillMaxSize()) {
 +                                    val strokeWidth = size.minDimension / 11f
@@ -2034,7 +2126,7 @@ index 16758cd..04ca20e 100644
 +                            if (showText) {
 +                                Text(
 +                                    text = "${batteryLevel.coerceIn(0, 100)}%",
-+                                    fontSize = with(density) { (iconSize * 0.31f).toSp() },
++                                    fontSize = with(density) { (ringSize * 0.30f).toSp() },
 +                                    fontWeight = FontWeight.SemiBold,
 +                                    color = batteryColor,
 +                                    maxLines = 1,
@@ -2063,15 +2155,15 @@ index 16758cd..04ca20e 100644
 -                enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
 -                exit = fadeOut(animationSpec = tween(100)),
 +                visible = controlsVisible,
-+                enter = fadeIn(tween(50, delayMillis = 170)) + scaleIn(tween(50, delayMillis = 170), initialScale = 0.95f),
++                enter = fadeIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay)) + scaleIn(tween(OpenRevealDuration, delayMillis = OpenRevealDelay), initialScale = 0.97f),
 +                exit = fadeOut(tween(35)),
                  modifier = Modifier
 -                    .requiredHeightIn(min = 20.dp, max = 64.dp)
 -                    .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
 -                    .weight(1f)
 +                    .align(Alignment.TopCenter)
-+                    .offset(y = with(density) { (headerHeight.toDp() - 8.dp).coerceAtLeast(20.dp) })
-+                    .requiredWidth(with(density) { (expandedWidth.toDp() - 8.dp).coerceAtLeast(1.dp) })
++                    .offset(y = with(density) { headerHeight.toDp().coerceAtLeast(20.dp) })
++                    .requiredWidth(with(density) { expandedWidth.toDp().coerceAtLeast(1.dp) })
 +                    .requiredHeight(panelHeightDp)
              ) {
 -                LibrePodsTheme(
@@ -2116,14 +2208,14 @@ index 16758cd..04ca20e 100644
 -
 -        islandState = IslandState.EXPANDED,
 -        islandSettings = IslandSettings(),
-+// Design 04 uses the existing LibrePods mode assets, not screenshot crops.
-+private data class IslandListeningMode(val value: Int, val label: Int, val icon: Int)
- 
+-
 -        openApp = {},
 -        changeState = { _, _ -> },
 -        onClosed = {},
 -        resetTimer = {},
--
++// Design 04 uses the existing LibrePods mode assets, not screenshot crops.
++private data class IslandListeningMode(val value: Int, val label: Int, val icon: Int)
+ 
 -        showOffListeningMode = false,
 -        noiseControlModeValue = 0,
 -        onNoiseControlModeChanged = {},
@@ -2173,7 +2265,7 @@ index 16758cd..04ca20e 100644
 +                    .align(Alignment.CenterStart)
 +                    .offset {
 +                        IntOffset(with(density) {
-+                            (cellWidth * position + inset).toPx().roundToInt()
++                            (cellWidth * position.coerceIn(0f, modes.lastIndex.toFloat()) + inset).toPx().roundToInt()
 +                        }, 0)
 +                    }
 +                    .width(indicatorWidth)
@@ -2183,23 +2275,39 @@ index 16758cd..04ca20e 100644
 +            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
 +                modes.forEachIndexed { index, mode ->
 +                    val checked = index == selected
++                    val modeLabel = stringResource(mode.label)
 +                    val tint by animateColorAsState(if (checked) Color.White else Color(0xFFBCBCC4), tween(150))
 +                    Box(
 +                        modifier = Modifier
 +                            .weight(1f)
 +                            .fillMaxHeight()
++                            .semantics { contentDescription = modeLabel }
 +                            .selectable(
 +                                selected = checked,
 +                                role = Role.RadioButton,
 +                                indication = null,
 +                                interactionSource = remember { MutableInteractionSource() },
-+                                onClick = { onNoiseControlModeChanged(mode.value) }
++                                onClick = { if (!checked) onNoiseControlModeChanged(mode.value) }
 +                            ),
 +                        contentAlignment = Alignment.Center
 +                    ) {
-+                        Icon(
++                        if (mode.value == 1) {
++                            // Distinguish Off from ANC without changing the user's
++                            // original transparency/adaptive/ANC resources.
++                            Canvas(Modifier.size(minOf(iconSize * 1.4f, barHeight, cellWidth))) {
++                                val w = size.width
++                                val h = size.height
++                                drawCircle(tint, radius = w * .21f, center = Offset(w * .5f, h * .29f))
++                                val body = Path().apply {
++                                    moveTo(w * .14f, h * .88f)
++                                    cubicTo(w * .14f, h * .51f, w * .86f, h * .51f, w * .86f, h * .88f)
++                                    close()
++                                }
++                                drawPath(body, tint)
++                            }
++                        } else Icon(
 +                            painter = painterResource(mode.icon),
-+                            contentDescription = stringResource(mode.label),
++                            contentDescription = null,
 +                            tint = tint,
 +                            // The original 48dp asset includes transparent padding.
 +                            // Keep the historic setting scale while limiting the image
@@ -2231,19 +2339,79 @@ index 16758cd..04ca20e 100644
 +    }
  }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..393ca92 100644
+index 78ae9e0..3e4015c 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-@@ -101,6 +101,8 @@ class IslandWindow(
+@@ -22,6 +22,7 @@ import android.content.Context
+ import android.graphics.PixelFormat
+ import android.os.Handler
+ import android.os.Looper
++import android.os.SystemClock
+ import android.util.Log
+ import android.view.Gravity
+ import android.view.View
+@@ -73,8 +74,38 @@ class IslandWindow(
+     private var composeView: ComposeView? = null
+     private var lifecycleOwner: IslandLifecycleOwner? = null
+ 
+-    private var autoCloseHandler: Handler? = null
+-    private var autoCloseRunnable: Runnable? = null
++    private val mainHandler = Handler(Looper.getMainLooper())
++    private var lastReportedMode = 4
++    private var pendingMode: Int? = null
++    private var pendingUntil = 0L
++    private var requestGeneration = 0
++
++    private fun applyReportedMode(mode: Int) {
++        if (mode !in 1..4) return
++        lastReportedMode = mode
++        val pending = pendingMode
++        if (pending == null || mode == pending || SystemClock.elapsedRealtime() >= pendingUntil) {
++            pendingMode = null
++            noiseControlModeValue = mode
++        }
++    }
++
++    private fun requestMode(mode: Int) {
++        // Repeated taps on the active segment must neither send commands
++        // nor restart its indicator/label transition.
++        if (mode !in 1..4 || mode == noiseControlModeValue) return
++        noiseControlModeValue = mode
++        pendingMode = mode
++        pendingUntil = SystemClock.elapsedRealtime() + 1400L
++        val generation = ++requestGeneration
++        onNoiseControlModeChanged(mode)
++        mainHandler.postDelayed({
++            if (generation == requestGeneration && pendingMode == mode) {
++                pendingMode = null
++                noiseControlModeValue = lastReportedMode
++            }
++        }, 1450L)
++    }
+ 
+     private var currentAppSettings by mutableStateOf(appSettings)
+ 
+@@ -88,7 +119,7 @@ class IslandWindow(
+     private var noiseControlModeValue by mutableIntStateOf(4)
+     private var adaptiveStrength by mutableIntStateOf(30)
+ 
+-    private var onNoiseControlModeChanged: (Int) -> Unit = { noiseControlModeValue = it }
++    private var onNoiseControlModeChanged: (Int) -> Unit = { applyReportedMode(it) }
+     private var onAdaptiveStrengthChanged: (Int) -> Unit = { adaptiveStrength = it }
+ 
+     private var openApp: () -> Unit = {}
+@@ -101,7 +132,9 @@ class IslandWindow(
      }
  
      var islandState by mutableStateOf(IslandState.CLOSE)
+-        private set
 +    private var forceControls by mutableStateOf(false)
-+    private var keepOpen = false
-         private set
++    private var keepOpen by mutableStateOf(false)
++    private var showSession by mutableIntStateOf(0)
  
      val isVisible: Boolean
-@@ -112,21 +114,30 @@ class IslandWindow(
+         get() = composeView?.parent != null && composeView?.visibility == View.VISIBLE
+@@ -112,21 +145,30 @@ class IslandWindow(
              return
          }
  
@@ -2283,7 +2451,17 @@ index 78ae9e0..393ca92 100644
              val params = createLayoutParams(islandState)
              try {
                  lifecycleOwner?.start()
-@@ -160,6 +171,32 @@ class IslandWindow(
+@@ -155,11 +197,45 @@ class IslandWindow(
+     }
+ 
+     fun updateNoiseControl(mode: Int, strength: Int, showOff: Boolean = showOffListeningMode) {
+-        this.noiseControlModeValue = mode
++        if (Looper.myLooper() != Looper.getMainLooper()) {
++            mainHandler.post { updateNoiseControl(mode, strength, showOff) }
++            return
++        }
++        applyReportedMode(mode)
+         this.adaptiveStrength = strength
          this.showOffListeningMode = showOff
      }
  
@@ -2298,15 +2476,19 @@ index 78ae9e0..393ca92 100644
 +        onNoiseControlModeChanged: (Int) -> Unit,
 +        onAdaptiveStrengthChanged: (Int) -> Unit
 +    ) {
++        if (Looper.myLooper() != Looper.getMainLooper()) {
++            mainHandler.post {
++                updatePreviewState(name, batteryLevel, showOff, mode, adaptiveStrength,
++                    onNoiseControlModeChanged, onAdaptiveStrengthChanged)
++            }
++            return
++        }
 +        this.name = name
 +        this.batteryLevel = batteryLevel
 +        this.showOffListeningMode = showOff
-+        this.noiseControlModeValue = mode
++        applyReportedMode(mode)
 +        this.adaptiveStrength = adaptiveStrength
-+        this.onNoiseControlModeChanged = {
-+            this.noiseControlModeValue = it
-+            onNoiseControlModeChanged(it)
-+        }
++        this.onNoiseControlModeChanged = onNoiseControlModeChanged
 +        this.onAdaptiveStrengthChanged = {
 +            this.adaptiveStrength = it
 +            onAdaptiveStrengthChanged(it)
@@ -2316,7 +2498,7 @@ index 78ae9e0..393ca92 100644
      fun changeState(state: IslandState) {
          if (Looper.myLooper() != Looper.getMainLooper()) {
              Handler(Looper.getMainLooper()).post { changeState(state) }
-@@ -187,13 +224,14 @@ class IslandWindow(
+@@ -187,13 +263,14 @@ class IslandWindow(
          onAdaptiveStrengthChanged: (Int) -> Unit = this.onAdaptiveStrengthChanged,
  
          forcedState: IslandState? = null,
@@ -2333,16 +2515,33 @@ index 78ae9e0..393ca92 100644
              }
              return
          }
-@@ -201,6 +239,8 @@ class IslandWindow(
+@@ -201,6 +278,9 @@ class IslandWindow(
          Log.d("IslandWindow", "Showing island window: accessibility = $usingAccessibilityService")
  
          this.batteryLevel = batteryLevel
 +        this.forceControls = forceControls
 +        this.keepOpen = keepOpen
++        showSession++
  
          this.name = name
          this.type = type
-@@ -223,10 +263,24 @@ class IslandWindow(
+@@ -210,23 +290,35 @@ class IslandWindow(
+         this.openApp = openApp
+ 
+         this.showOffListeningMode = showOffListeningMode
+-        this.noiseControlModeValue = noiseControlModeValue
++        // Don't let a simultaneous battery/device report undo a just-tapped mode.
++        applyReportedMode(noiseControlModeValue)
+         this.adaptiveStrength = adaptiveStrength
+ 
+-        this.onNoiseControlModeChanged = {
+-            this.noiseControlModeValue = it
+-            onNoiseControlModeChanged(it)
+-        }
++        this.onNoiseControlModeChanged = onNoiseControlModeChanged
+ 
+         this.onAdaptiveStrengthChanged = {
+             this.adaptiveStrength = it
              onAdaptiveStrengthChanged(it)
          }
  
@@ -2367,7 +2566,7 @@ index 78ae9e0..393ca92 100644
          if (composeView?.parent == null) {
              val params = createLayoutParams(islandState)
              try {
-@@ -236,11 +290,12 @@ class IslandWindow(
+@@ -236,11 +328,11 @@ class IslandWindow(
              } catch (e: Exception) {
                  Log.e("IslandWindow", "Error adding overlay view: $e")
              }
@@ -2379,17 +2578,19 @@ index 78ae9e0..393ca92 100644
 -        islandState = forcedState?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
 -
 -        if (!keepOpen) resetTimer()
-+        if (!keepOpen) resetTimer(4500L)
      }
  
      private fun updateWindowParams(state: IslandState) {
-@@ -257,11 +312,13 @@ class IslandWindow(
+@@ -257,11 +349,15 @@ class IslandWindow(
              WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
          }
          return WindowManager.LayoutParams(
 -            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt()
-+            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt().coerceIn(minOf(320, context.resources.displayMetrics.widthPixels), context.resources.displayMetrics.widthPixels)
-             else WindowManager.LayoutParams.WRAP_CONTENT,
+-            else WindowManager.LayoutParams.WRAP_CONTENT,
++            // Let the visible shell determine the window width frame by frame.
++            // A fixed expanded window clips the spring and intercepts taps in
++            // its transparent margins while the header is collapsed.
++            WindowManager.LayoutParams.WRAP_CONTENT,
              WindowManager.LayoutParams.WRAP_CONTENT,
              windowType,
              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -2398,25 +2599,37 @@ index 78ae9e0..393ca92 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -269,7 +326,7 @@ class IslandWindow(
+@@ -269,8 +365,15 @@ class IslandWindow(
          ).apply {
              gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
              x = appSettings.islandSettings.offsetX.roundToInt()
 -            y = appSettings.islandSettings.offsetY.roundToInt()
+-
 +            y = appSettings.islandSettings.offsetY.roundToInt().coerceIn(0, (context.resources.displayMetrics.heightPixels - 200).coerceAtLeast(0))
- 
++
++            // Honor the application's existing high-refresh preference on
++            // variable-refresh displays; otherwise leave Android adaptive.
++            if (appSettings.useHighestRefreshRate) {
++                @Suppress("DEPRECATION")
++                val highest = runCatching { windowManager.defaultDisplay.supportedModes.maxOfOrNull { it.refreshRate } }.getOrNull()
++                if (highest != null) preferredRefreshRate = highest
++            }
              layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
          }
-@@ -321,31 +378,28 @@ class IslandWindow(
+     }
+@@ -321,42 +424,35 @@ class IslandWindow(
                              if (!updateBefore) updateWindowParams(state)
                          },
                          onClosed = { cleanupAndRemoveView() },
 -                        resetTimer = { resetTimer() },
-+                        resetTimer = { resetTimer(it) },
++                        onAutoClose = { close() },
++                        keepOpen = keepOpen,
++                        showSession = showSession,
  
                          showOffListeningMode = showOffListeningMode,
                          noiseControlModeValue = noiseControlModeValue,
-                         onNoiseControlModeChanged = this@IslandWindow.onNoiseControlModeChanged,
+-                        onNoiseControlModeChanged = this@IslandWindow.onNoiseControlModeChanged,
++                        onNoiseControlModeChanged = { requestMode(it) },
                          adaptiveStrength = this@IslandWindow.adaptiveStrength,
 -                        onAdaptiveStrengthChanged = this@IslandWindow.onAdaptiveStrengthChanged
 +                        onAdaptiveStrengthChanged = this@IslandWindow.onAdaptiveStrengthChanged,
@@ -2428,26 +2641,26 @@ index 78ae9e0..393ca92 100644
      }
  
 -    private fun resetTimer() {
-+    private fun resetTimer(durationMs: Long = 4500L) {
-         autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
-+        if (keepOpen) return
-         autoCloseHandler = Handler(Looper.getMainLooper())
-         autoCloseRunnable = Runnable {
+-        autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
+-        autoCloseHandler = Handler(Looper.getMainLooper())
+-        autoCloseRunnable = Runnable {
 -            if (appSettings.islandSettings.keepCompactVisible) {
 -                islandState = IslandState.COMPACT
 -                updateWindowParams(islandState)
 -            } else {
 -                close()
 -            }
-+            close()
-         }
+-        }
 -        autoCloseHandler?.postDelayed(autoCloseRunnable!!, 4500)
-+        autoCloseHandler?.postDelayed(autoCloseRunnable!!, durationMs)
-     }
- 
+-    }
+-
      fun close() {
-@@ -357,6 +411,11 @@ class IslandWindow(
-         autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
+         if (Looper.myLooper() != Looper.getMainLooper()) {
+             Handler(Looper.getMainLooper()).post { close() }
+             return
+         }
+ 
+-        autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
          islandState = IslandState.CLOSE
          updateWindowParams(islandState)
 +        // Force-remove if the close animation never completes, so no
@@ -3998,7 +4211,7 @@ index d78be15..72af406 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..e239c44 100644
+index 0310ee8..d915279 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 @@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
@@ -4033,19 +4246,20 @@ index 0310ee8..e239c44 100644
          }
      )
  }
-@@ -107,6 +109,11 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -107,6 +109,12 @@ fun IslandExpandedSizeAndPositionScreen(
      val containerSize = LocalWindowInfo.current.containerSize
      val screenWidth = containerSize.width
      val screenHeight = containerSize.height
 +    val density = LocalDensity.current
 +    val minHeaderHeight = with(density) { 48.dp.toPx() }
++    val minWidth = minOf(with(density) { 140.dp.toPx() }, screenWidth.toFloat())
 +    val minControlsHeight = islandSettings.expandedHeight.coerceAtLeast(minHeaderHeight) +
 +        with(density) { (islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp + 24.dp).toPx() }
 +    val maxControlsHeight = maxOf(screenHeight / 3f, minControlsHeight + 1f)
  
      StyledScaffold(
          title = stringResource(R.string.size_and_position),
-@@ -125,7 +132,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -125,7 +133,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  verticalArrangement = Arrangement.spacedBy(16.dp)
              ) {
                  StyledSlider(
@@ -4054,7 +4268,7 @@ index 0310ee8..e239c44 100644
                      value = islandSettings.offsetX,
                      onValueChange = {
                          updateIslandSettings(
-@@ -140,7 +147,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -140,7 +148,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
@@ -4063,7 +4277,7 @@ index 0310ee8..e239c44 100644
                      value = islandSettings.offsetY,
                      onValueChange = {
                          updateIslandSettings(
-@@ -155,8 +162,8 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -155,8 +163,8 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
@@ -4074,7 +4288,7 @@ index 0310ee8..e239c44 100644
                      onValueChange = {
                          updateIslandSettings(
                              islandSettings.copy(
-@@ -164,13 +171,13 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -164,21 +172,82 @@ fun IslandExpandedSizeAndPositionScreen(
                              )
                          )
                      },
@@ -4087,16 +4301,26 @@ index 0310ee8..e239c44 100644
 -                    label = stringResource(R.string.width) + if (debugMode) " (${islandSettings.expandedWidth})" else "",
 -                    value = islandSettings.expandedWidth,
 +                    label = stringResource(R.string.width) + " (${islandSettings.expandedWidth.toInt()})",
-+                    value = islandSettings.expandedWidth.coerceIn(minOf(320f, screenWidth.toFloat()), screenWidth.toFloat()),
++                    value = islandSettings.expandedWidth.coerceIn(minWidth, screenWidth.toFloat()),
                      onValueChange = {
                          updateIslandSettings(
                              islandSettings.copy(
-@@ -178,7 +185,59 @@ fun IslandExpandedSizeAndPositionScreen(
+-                                expandedWidth = it
++                                expandedWidth = it,
++                                collapsedExpandedWidth = islandSettings.collapsedExpandedWidth.coerceAtMost(it)
                              )
                          )
                      },
 -                    valueRange = 0f..screenWidth.toFloat(),
-+                    valueRange = minOf(320f, screenWidth.toFloat())..screenWidth.toFloat(),
++                    valueRange = minWidth..screenWidth.toFloat(),
++                    independent = true
++                )
++
++                StyledSlider(
++                    label = "Collapsed header width (${islandSettings.collapsedExpandedWidth.toInt()})",
++                    value = islandSettings.collapsedExpandedWidth.coerceIn(minWidth, islandSettings.expandedWidth.coerceIn(minWidth, screenWidth.toFloat())),
++                    onValueChange = { updateIslandSettings(islandSettings.copy(collapsedExpandedWidth = it)) },
++                    valueRange = minWidth..maxOf(minWidth + 1f, islandSettings.expandedWidth.coerceAtMost(screenWidth.toFloat())),
 +                    independent = true
 +                )
 +
@@ -4153,10 +4377,22 @@ index 0310ee8..e239c44 100644
                  )
  
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
-index d848ea4..152ea65 100644
+index d848ea4..8b8a2e1 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
-@@ -110,7 +110,7 @@ fun IslandSettingsRoute(
+@@ -99,7 +99,10 @@ fun IslandSettingsRoute(
+         resetAllIslandSettings = {
+             viewModel.updateSettings {
+                 it.copy(
+-                    islandSettings = IslandSettings()
++                    islandSettings = IslandSettings.design4Defaults(
++                        context.resources.displayMetrics.widthPixels,
++                        context.resources.displayMetrics.density
++                    )
+                 )
+             }
+         },
+@@ -110,7 +113,7 @@ fun IslandSettingsRoute(
              )
          },
          hideIsland = {
@@ -4165,6 +4401,25 @@ index d848ea4..152ea65 100644
          }
      )
  }
+@@ -204,7 +207,8 @@ fun IslandSettingsScreen(
+                         title = stringResource(R.string.expanded)
+                     ) {
+                         styledToggle(
+-                            label = stringResource(R.string.listening_mode_controls),
++                            label = "Open with listening controls",
++                            description = "Otherwise tap the connection header to reveal controls.",
+                             checked = islandSettings.showListeningModeControl,
+                             onCheckedChange = {
+                                 updateIslandSettings(
+@@ -253,7 +257,7 @@ fun IslandSettingsScreen(
+                     materialButtonStyle = MaterialButtonStyle.Outlined
+                 ) {
+                     Text(
+-                        text = stringResource(R.string.reset_island_settings),
++                        text = "Reset to Design 4 defaults",
+                         style = MaterialTheme.typography.bodyMedium,
+                         color = MaterialTheme.colorScheme.onSurface
+                     )
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
 index 4ea3d6a..5f9e37e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
@@ -7252,7 +7507,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..6e87fc1 100644
+index f068de3..56f260f 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -7260,4 +7515,20 @@ index f068de3..6e87fc1 100644
  patch=0
  stage=alpha
 -build=4
-+build=73
++build=74
+diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
+--- a/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
++++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/LibrePodsApplication.kt
+@@ -70,6 +70,12 @@
+ 
+         runBlocking(Dispatchers.IO) {
+             appDataRepository.awaitInitialized()
++            val metrics = resources.displayMetrics
++            val currentIsland = appDataRepository.settings.value.islandSettings
++            val migratedIsland = currentIsland.migrateDesign4(metrics.widthPixels, metrics.density)
++            if (migratedIsland != currentIsland) {
++                appDataRepository.updateSettings { it.copy(islandSettings = migratedIsland) }
++            }
+         }
+ 
+         islandWindow = IslandWindow(applicationContext, appDataRepository.settings.value)

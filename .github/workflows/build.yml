@@ -17,7 +17,19 @@ jobs:
           cd upstream
           git fetch --depth 1 origin 62216190dcccfea976b1014b362d89d24667c5c1
           git checkout 62216190dcccfea976b1014b362d89d24667c5c1
+          git apply --check ../fork.patch
           git apply ../fork.patch
+          git diff --stat
+      - name: Verify Island layout and build version
+        id: build_info
+        run: |
+          p=upstream/android/app/src/main/kotlin/me/kavishdevar/librepods
+          grep -F 'CURRENT_LAYOUT_REVISION = 4' "$p/data/app/IslandSettings.kt"
+          grep -F 'private const val OpenStiffness = 438.65f' "$p/presentation/overlays/IslandContent.kt"
+          grep -F 'private fun requestMode' "$p/presentation/overlays/IslandWindow.kt"
+          grep -F 'migrateDesign4' "$p/LibrePodsApplication.kt"
+          cat upstream/android/version.properties
+          echo "build=$(sed -n 's/^build=//p' upstream/android/version.properties)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,7 +59,17 @@ jobs:
           ANDROID_HOME: /home/runner/android-sdk
           ANDROID_SDK_ROOT: /home/runner/android-sdk
         run: ./gradlew :app:assembleFossRelease --console=plain --build-cache --parallel
+      - name: Verify unsigned APK identity
+        run: |
+          shopt -s nullglob
+          apks=(upstream/android/app/build/outputs/apk/foss/release/*.apk)
+          test ${#apks[@]} -gt 0
+          for apk in "${apks[@]}"; do
+            badging=$("$HOME/android-sdk/build-tools/37.0.0/aapt" dump badging "$apk")
+            grep -F "package: name='me.kavishdevar.librepods.fork'" <<< "$badging"
+            sha256sum "$apk"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: librepods-fork-unsigned
+          name: librepods-fork-build-${{ steps.build_info.outputs.build }}-unsigned
           path: upstream/android/app/build/outputs/apk/foss/release/*.apk
