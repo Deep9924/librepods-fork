@@ -96,25 +96,37 @@ index e8c64a8..3544d73 100644
  
      override fun restorePurchases() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-index 7b7010b..7e64fd8 100644
+index 7b7010b..a6f17bc 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/data/app/IslandSettings.kt
-@@ -8,9 +8,12 @@ data class IslandSettings(
+@@ -8,25 +8,30 @@ data class IslandSettings(
      val keepCompactVisible: Boolean = false,
  
      val showListeningModeControl: Boolean = false,
 +    val listeningModeButtonHeight: Float = 48f,
-+    val controlsExpandedHeight: Float = 340f,
++    val controlsExpandedHeight: Float = 420f,
 +    val modeIconSize: Float = 48f,
++    val modeControlHorizontalInset: Float = 6f,
++    val modeSelectionInset: Float = 3f,
  
 -    val expandedHeight: Float = 300f,
 -    val expandedWidth: Float = 800f,
-+    val expandedHeight: Float = 260f,
++    val expandedHeight: Float = 200f,
 +    val expandedWidth: Float = 700f,
      val expandedBorderRadius: Float = 85f,
      val expandedBorderWidth: Float = 0f,
      val expandedBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
-@@ -26,7 +29,7 @@ data class IslandSettings(
+-    val expandedBackgroundAlpha: Float = 0.95f,
++    val expandedBackgroundAlpha: Float = 1f,
+     val expandedUseMonochrome: Boolean = false,
+     val expandedOpenAppOnTap: Boolean = false,
+     val expandedBatteryStyle: OverlayBatteryStyle = OverlayBatteryStyle.CIRCLE_TEXT,
+ 
+-    val fontSize: Float = 20f,
++    val fontSize: Float = 16f,
+ 
+     val compactHeight: Float = 85f,
+     val compactWidth: Float = 300f,
      val compactBorderRadius: Float = 100f,
      val compactBorderWidth: Float = 1f,
      val compactBackgroundColor: OverlayBackgroundColor = OverlayBackgroundColor.Default(OverlayType.Island),
@@ -1257,90 +1269,261 @@ index b33706f..74f6059 100644
                  is AppleDevice -> Screen.AppleScreen(connectedDevice.macAddress)
              }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt
-index 52d1319..61dee03 100644
+index 52d1319..cbaa003 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt
-@@ -24,6 +24,7 @@ import me.kavishdevar.librepods.presentation.screens.apple.AppleSettingsRoute
+@@ -24,6 +24,9 @@ import me.kavishdevar.librepods.presentation.screens.apple.AppleSettingsRoute
  import me.kavishdevar.librepods.presentation.screens.apple.CallControlScreen
  import me.kavishdevar.librepods.presentation.screens.apple.DebugRoute
  import me.kavishdevar.librepods.presentation.screens.apple.EqualizerRoute
 +import me.kavishdevar.librepods.presentation.screens.apple.ExtrasRoute
++import me.kavishdevar.librepods.presentation.screens.apple.FinderRoute
++import me.kavishdevar.librepods.presentation.screens.apple.ExtraSettingsRoute
  import me.kavishdevar.librepods.presentation.screens.apple.HeadTrackingScreen
  import me.kavishdevar.librepods.presentation.screens.apple.HearingAidAdjustmentsScreen
  import me.kavishdevar.librepods.presentation.screens.apple.HearingAidScreen
-@@ -158,7 +159,8 @@ fun RenderScreenContent(
+@@ -113,6 +116,7 @@ fun RenderScreenContent(
+             DeviceListScreen(
+                 devices = devices,
+                 navigateToAppSettings = { navigate(Screen.AppSettings) },
++                navigateToFinder = { navigate(Screen.Finder(it)) },
+                 navigateToDevice = { macAddress ->
+                     when (devices[macAddress]) {
+                         is AppleDevice -> navigate(Screen.AppleScreen(macAddress))
+@@ -158,7 +162,10 @@ fun RenderScreenContent(
                  navigateToHeartRateScreen = { navigate(Screen.HeartRate(screen.macAddress)) },
                  navigateToDebugScreen = { navigate(Screen.Debug(screen.macAddress)) },
                  navigateToOverlaySettings = { navigate(Screen.OverlaySettings(screen.macAddress)) },
 -                navigateToProxConnectSettings = { navigate(Screen.ProxConnectSettings(screen.macAddress)) }
 +                navigateToProxConnectSettings = { navigate(Screen.ProxConnectSettings(screen.macAddress)) },
-+                navigateToExtras = { navigate(Screen.Extras(screen.macAddress)) }
++                navigateToExtras = { navigate(Screen.Extras(screen.macAddress)) },
++                navigateToFinder = { navigate(Screen.Finder(screen.macAddress)) },
++                navigateToExtraSection = { navigate(Screen.ExtraSettings(screen.macAddress, it)) }
              )
          }
  
-@@ -409,6 +411,14 @@ fun RenderScreenContent(
+@@ -409,6 +416,21 @@ fun RenderScreenContent(
              )
          }
  
++        is Screen.Finder -> {
++            FinderRoute(screen.macAddress, devices[screen.macAddress] as? AppleDevice, navigateBack)
++        }
++
 +        is Screen.Extras -> {
-+            val device = devices[screen.macAddress] as? AppleDevice ?: return
 +            ExtrasRoute(
-+                device = device,
-+                navigateBack = navigateBack
++                navigateBack = navigateBack,
++                navigateToSection = { navigate(Screen.ExtraSettings(screen.macAddress, it)) }
 +            )
++        }
++
++        is Screen.ExtraSettings -> {
++            ExtraSettingsRoute(devices[screen.macAddress] as? AppleDevice, screen.section, navigateBack)
 +        }
 +
          is Screen.Debug -> {
              val device = devices[screen.macAddress] as? AppleDevice ?: return
              val factory = createAppleViewModelFactory(device, appDataRepository, recordingRepository, heartRateRepository)
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt
-index a9c2602..d018720 100644
+index a9c2602..fb32ade 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt
-@@ -165,6 +165,13 @@ sealed interface Screen: NavKey {
+@@ -165,8 +165,21 @@ sealed interface Screen: NavKey {
      data class ProxConnectSettings(
          override val macAddress: MacAddress
      ): DeviceScreen
 +
-+    // Fork: plain Screen (not DeviceScreen) so the finder stays open
-+    // after the AirPods disconnect.
++    // Plain screens stay available if the AirPods disconnect.
 +    @Serializable
-+    data class Extras(
-+        val macAddress: MacAddress
-+    ): Screen
++    data class Finder(val macAddress: MacAddress): Screen
++
++    @Serializable
++    data class Extras(val macAddress: MacAddress): Screen
++
++    @Serializable
++    data class ExtraSettings(val macAddress: MacAddress, val section: ExtraSection): Screen
  }
  
++@Serializable
++enum class ExtraSection { LISTENING, BATTERY, STEM, AUDIO, SLEEP }
++
  @Serializable
+ sealed interface DeviceScreen : Screen {
+     val macAddress: MacAddress
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..df0312e 100644
+index 16758cd..04ca20e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+@@ -1,36 +1,43 @@
+ package me.kavishdevar.librepods.presentation.overlays
+ 
+-import android.util.Log
+ import androidx.compose.animation.AnimatedContent
+ import androidx.compose.animation.AnimatedVisibility
+ import androidx.compose.animation.animateColorAsState
+ import androidx.compose.animation.core.Animatable
+-import androidx.compose.animation.core.Spring
++import androidx.compose.animation.core.CubicBezierEasing
+ import androidx.compose.animation.core.animateFloatAsState
+ import androidx.compose.animation.core.spring
+ import androidx.compose.animation.core.tween
+ import androidx.compose.animation.fadeIn
+ import androidx.compose.animation.fadeOut
++import androidx.compose.animation.scaleIn
++import androidx.compose.animation.scaleOut
++import androidx.compose.animation.togetherWith
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.gestures.detectTapGestures
+ import androidx.compose.foundation.gestures.detectVerticalDragGestures
++import androidx.compose.foundation.interaction.MutableInteractionSource
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.foundation.layout.fillMaxWidth
- import androidx.compose.foundation.layout.heightIn
+-import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.offset
  import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.requiredHeightIn
 +import androidx.compose.foundation.layout.requiredHeight
- import androidx.compose.foundation.layout.requiredHeightIn
  import androidx.compose.foundation.layout.requiredSize
  import androidx.compose.foundation.layout.requiredWidth
-@@ -38,7 +39,10 @@ import androidx.compose.material3.Text
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+@@ -38,24 +45,39 @@ import androidx.compose.material3.Text
  import androidx.compose.material3.contentColorFor
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.remember
+-import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.rememberUpdatedState
 +import androidx.compose.runtime.setValue
- import androidx.compose.runtime.rememberCoroutineScope
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
-@@ -84,15 +88,17 @@ fun IslandContent(
+ import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.Outline
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.graphics.StrokeCap
+ import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.graphics.luminance
+ import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.res.imageResource
++import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+-import androidx.compose.ui.tooling.preview.Preview
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import kotlinx.coroutines.launch
+@@ -64,11 +86,60 @@ import me.kavishdevar.librepods.data.app.IslandSettings
+ import me.kavishdevar.librepods.data.app.OverlayBackgroundColor
+ import me.kavishdevar.librepods.data.app.OverlayBatteryStyle
+ import me.kavishdevar.librepods.data.app.resolve
+-import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettings
+-import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+-import me.kavishdevar.librepods.presentation.design.LocalDesign
+ import me.kavishdevar.librepods.presentation.icons.LocalIcons
+ import me.kavishdevar.librepods.core.R as coreR
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.min
++import kotlin.math.roundToInt
++import kotlin.math.sin
++
++// Design 04: the shell has a continuous curve with the same spring response
++// as the approved preview. The existing size settings are physical pixels.
++private const val OpenStiffness = 246.74f // (2*pi / 0.40)^2
++private const val CloseStiffness = 341.51f // (2*pi / 0.34)^2
++private val SelectionEasing = CubicBezierEasing(0.2f, 1.3f, 0.3f, 1f)
++private val BatteryEasing = CubicBezierEasing(0.22f, 0.8f, 0.3f, 1f)
++
++private data class ContinuousIslandShape(val radiusPx: Float, val smoothing: Float) : Shape {
++    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
++        val w = size.width
++        val h = size.height
++        val r = radiusPx.coerceIn(0f, min(w, h) / 2f)
++        if (r <= 0.01f) return Outline.Rectangle(androidx.compose.ui.geometry.Rect(Offset.Zero, size))
++        val smooth = smoothing.coerceIn(0f, 1f)
++        val u = 0.2929f - 0.105f * smooth
++        val a = 0.265f + 0.12f * smooth
++        val c = 0.187f - 0.035f * smooth
++        val path = Path()
++        fun corner(ox: Float, oy: Float, angle: Double) {
++            val co = cos(angle).toFloat()
++            val si = sin(angle).toFloat()
++            fun pt(x: Float, y: Float) = Offset(ox + r * (x * co - y * si), oy + r * (x * si + y * co))
++            val mx = 1f - u
++            val my = u
++            val p1 = pt(a, 0f)
++            val p2 = pt(mx - c, my - c)
++            val mid = pt(mx, my)
++            val p3 = pt(mx + c, my + c)
++            val p4 = pt(1f, 1f - a)
++            val end = pt(1f, 1f)
++            path.cubicTo(p1.x, p1.y, p2.x, p2.y, mid.x, mid.y)
++            path.cubicTo(p3.x, p3.y, p4.x, p4.y, end.x, end.y)
++        }
++        path.moveTo(r, 0f)
++        path.lineTo(w - r, 0f)
++        corner(w - r, 0f, 0.0)
++        path.lineTo(w, h - r)
++        corner(w, h - r, PI / 2)
++        path.lineTo(r, h)
++        corner(r, h, PI)
++        path.lineTo(0f, r)
++        corner(0f, r, PI * 1.5)
++        path.close()
++        return Outline.Generic(path)
++    }
++}
+ 
+ @Composable
+ fun IslandContent(
+@@ -77,401 +148,389 @@ fun IslandContent(
+     batteryLevel: Int,
+     reversed: Boolean,
+     otherDeviceName: String?,
+-
+     islandSettings: IslandSettings,
+     islandState: IslandState,
+-
      openApp: () -> Unit = {},
-     changeState: (IslandState, Boolean) -> Unit = { _, _ ->},
+-    changeState: (IslandState, Boolean) -> Unit = { _, _ ->},
++    changeState: (IslandState, Boolean) -> Unit = { _, _ -> },
      onClosed: () -> Unit = {},
 -    resetTimer: () -> Unit = {},
+-
 +    resetTimer: (Long) -> Unit = {},
- 
      showOffListeningMode: Boolean,
      noiseControlModeValue: Int,
      onNoiseControlModeChanged: (Int) -> Unit,
@@ -1349,100 +1532,270 @@ index 16758cd..df0312e 100644
 +    forceControls: Boolean = false,
  ) {
      val density = LocalDensity.current
-+    var showControls by remember { mutableStateOf(false) }
++    val screenWidth = LocalContext.current.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f)
++    val expandedWidth = islandSettings.expandedWidth.coerceIn(min(320f, screenWidth), screenWidth)
++    val compactWidth = islandSettings.compactWidth.coerceIn(min(48f, screenWidth), screenWidth)
++    val headerHeight = with(density) { islandSettings.expandedHeight.coerceAtLeast(48.dp.toPx()) }
++    val compactHeight = with(density) { islandSettings.compactHeight.coerceAtLeast(28.dp.toPx()) }
++    val barHeight = islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp
++    // Keep the label vertically centered in the space below the rail. A
++    // small configured height cannot clip the control row or the label.
++    val panelMinHeight = with(density) { (barHeight + 24.dp).toPx() }
++    val controlsHeight = islandSettings.controlsExpandedHeight.coerceAtLeast(headerHeight + panelMinHeight)
++
++    var showControls by remember { mutableStateOf(islandSettings.showListeningModeControl) }
++    LaunchedEffect(islandSettings.showListeningModeControl) {
++        showControls = islandSettings.showListeningModeControl
++    }
++    LaunchedEffect(islandState) {
++        if (islandState != IslandState.EXPANDED) showControls = islandSettings.showListeningModeControl
++    }
++    val controlsVisible = islandState == IslandState.EXPANDED && (showControls || forceControls)
++    val expanded = islandState != IslandState.COMPACT
++    val targetWidth = when (islandState) {
++        IslandState.EXPANDED -> expandedWidth
++        IslandState.COMPACT -> compactWidth
++        IslandState.CLOSE -> 0f
++    }
++    val targetHeight = when (islandState) {
++        IslandState.EXPANDED -> if (controlsVisible) controlsHeight else headerHeight
++        IslandState.COMPACT, IslandState.CLOSE -> compactHeight
++    }
++    val targetRadius = if (expanded) islandSettings.expandedBorderRadius else islandSettings.compactBorderRadius
++    val targetBorderWidth = if (expanded) islandSettings.expandedBorderWidth else islandSettings.compactBorderWidth
++    val targetSmoothing = if (expanded && controlsVisible) 0.6f else 0f
  
-     val animWidth = remember { Animatable(0f) }
-     val animHeight = remember { Animatable(islandSettings.compactHeight) }
-@@ -106,6 +112,8 @@ fun IslandContent(
- 
-     LaunchedEffect(
-         islandState,
-+        showControls,
-+        islandSettings.controlsExpandedHeight,
-         islandSettings.expandedWidth,
-         islandSettings.expandedHeight,
-         islandSettings.compactWidth,
-@@ -116,7 +124,7 @@ fun IslandContent(
-         islandSettings.compactBorderWidth
-     ) {
-         val (targetW, targetH) = when (islandState) {
+-    val animWidth = remember { Animatable(0f) }
+-    val animHeight = remember { Animatable(islandSettings.compactHeight) }
+-    val animRadius = remember { Animatable(0f) }
++    val initialHeight = if (islandState == IslandState.EXPANDED) min(compactHeight, headerHeight * 0.42f) else compactHeight
++    val animWidth = remember {
++        Animatable(if (islandState == IslandState.EXPANDED) min(compactWidth, expandedWidth * 0.44f) else 0f)
++    }
++    val animHeight = remember { Animatable(initialHeight) }
++    val animRadius = remember { Animatable(initialHeight / 2f) }
+     val animBorderWidth = remember { Animatable(0f) }
+-
+-    val springSpec = spring<Float>(
+-        dampingRatio = if (islandState == IslandState.CLOSE) Spring.DampingRatioNoBouncy else Spring.DampingRatioNoBouncy,
+-        stiffness = Spring.StiffnessLow
+-    )
+-
+-    LaunchedEffect(
+-        islandState,
+-        islandSettings.expandedWidth,
+-        islandSettings.expandedHeight,
+-        islandSettings.compactWidth,
+-        islandSettings.compactHeight,
+-        islandSettings.expandedBorderRadius,
+-        islandSettings.compactBorderRadius,
+-        islandSettings.expandedBorderWidth,
+-        islandSettings.compactBorderWidth
+-    ) {
+-        val (targetW, targetH) = when (islandState) {
 -            IslandState.EXPANDED -> islandSettings.expandedWidth to islandSettings.expandedHeight
-+            IslandState.EXPANDED -> islandSettings.expandedWidth.coerceAtLeast(320f) to (if (showControls || forceControls) islandSettings.controlsExpandedHeight else islandSettings.expandedHeight).coerceAtLeast(120f)
-             IslandState.COMPACT -> islandSettings.compactWidth to islandSettings.compactHeight
-             IslandState.CLOSE -> 0f to islandSettings.compactHeight
-         }
-@@ -193,7 +201,7 @@ fun IslandContent(
-         }
+-            IslandState.COMPACT -> islandSettings.compactWidth to islandSettings.compactHeight
+-            IslandState.CLOSE -> 0f to islandSettings.compactHeight
+-        }
+-
+-        val targetRadius = when (islandState) {
+-            IslandState.EXPANDED -> islandSettings.expandedBorderRadius
+-            IslandState.COMPACT -> islandSettings.compactBorderRadius
+-            IslandState.CLOSE -> islandSettings.compactBorderRadius
+-        }
+-
+-        val targetBorderWidth = when (islandState) {
+-            IslandState.EXPANDED -> islandSettings.expandedBorderWidth
+-            IslandState.COMPACT -> islandSettings.compactBorderWidth
+-            IslandState.CLOSE -> islandSettings.compactBorderWidth
+-        }
+-
+-        val wJob = launch { animWidth.animateTo(targetW, springSpec) }
+-        val hJob = launch { animHeight.animateTo(targetH, springSpec) }
+-        val rJob = launch { animRadius.animateTo(targetRadius, springSpec) }
+-        val bJob = launch { animBorderWidth.animateTo(targetBorderWidth, springSpec) }
+-
+-        wJob.join()
+-        hJob.join()
+-        rJob.join()
+-        bJob.join()
+-
+-        if (islandState == IslandState.CLOSE) {
+-            onClosed()
+-        }
++    val animSmoothing = remember { Animatable(0f) }
++    val closeCallback by rememberUpdatedState(onClosed)
++    LaunchedEffect(targetWidth, targetHeight, targetRadius, targetBorderWidth, targetSmoothing, islandState) {
++        val closing = islandState == IslandState.CLOSE ||
++            targetWidth < animWidth.value - 1f || targetHeight < animHeight.value - 1f
++        val spec = spring<Float>(
++            dampingRatio = if (closing) 0.80f else 0.74f,
++            stiffness = if (closing) CloseStiffness else OpenStiffness,
++            visibilityThreshold = 0.5f
++        )
++        val widthJob = launch { animWidth.animateTo(targetWidth, spec) }
++        val heightJob = launch { animHeight.animateTo(targetHeight, spec) }
++        val radiusJob = launch { animRadius.animateTo(targetRadius, spec) }
++        val borderJob = launch { animBorderWidth.animateTo(targetBorderWidth, spec) }
++        val smoothingJob = launch { animSmoothing.animateTo(targetSmoothing, spec) }
++        widthJob.join()
++        heightJob.join()
++        radiusJob.join()
++        borderJob.join()
++        smoothingJob.join()
++        if (islandState == IslandState.CLOSE) closeCallback()
+     }
+ 
+-    val scale = remember { Animatable(0f) }
+-
+-    val widthDp = with(density) { animWidth.value.coerceAtLeast(1f).toDp() * (1f + scale.value * if (islandState == IslandState.EXPANDED) 0.01f else 0.1f) }
+-    val heightDp = with(density) { animHeight.value.coerceAtLeast(1f).toDp() * (1f + scale.value * if (islandState == IslandState.EXPANDED) 0.01f else 0.05f) }
+-    val borderWidthDp = with(density) { animBorderWidth.value.toDp() }
+-
+-    val padding = animateFloatAsState(
+-        targetValue = when (islandState) {
+-            IslandState.EXPANDED -> 16f
+-            IslandState.COMPACT -> 8f
+-            else -> 0f
+-        },
++    val widthDp = with(density) { animWidth.value.coerceIn(1f, screenWidth).toDp() }
++    val heightDp = with(density) { animHeight.value.coerceAtLeast(1f).toDp() }
++    val borderWidthDp = with(density) { animBorderWidth.value.coerceAtLeast(0f).toDp() }
++    val headerWidthDp = with(density) { ((if (expanded) expandedWidth else compactWidth).toDp() - 8.dp).coerceAtLeast(1.dp) }
++    val headerHeightDp = with(density) { ((if (expanded) headerHeight else compactHeight).toDp() - 8.dp).coerceAtLeast(20.dp) }
++    val panelHeightDp = with(density) { (controlsHeight - headerHeight).toDp() }
++    val shape = ContinuousIslandShape(animRadius.value, animSmoothing.value)
++    val backgroundSetting = if (expanded) islandSettings.expandedBackgroundColor else islandSettings.compactBackgroundColor
++    val baseColor = backgroundSetting.resolve()
++    val background by animateColorAsState(
++        targetValue = baseColor.copy(alpha = if (islandState == IslandState.CLOSE) 0f else
++            (if (expanded) islandSettings.expandedBackgroundAlpha else islandSettings.compactBackgroundAlpha)),
+         animationSpec = tween(100)
+     )
+-
+-    val backgroundColor = islandSettings.expandedBackgroundColor.resolve()
+-
+-    val backgroundColorWithAlpha = animateColorAsState(
+-        targetValue = when (islandState) {
+-            IslandState.EXPANDED -> backgroundColor.copy(alpha = islandSettings.expandedBackgroundAlpha)
+-            IslandState.COMPACT -> Color.Black
+-            IslandState.CLOSE -> backgroundColor.copy(alpha = 0f)
+-        },
+-        animationSpec = tween(100)
+-    )
+-
+-    val textColor = if (islandSettings.expandedBackgroundColor is OverlayBackgroundColor.Default) Color.White else contentColorFor(backgroundColor)
+-    val shape = RoundedCornerShape(with(density) { animRadius.value.toDp() } )
+-
++    val textColor = if (backgroundSetting is OverlayBackgroundColor.Default) Color.White else contentColorFor(baseColor)
+     val typeText = when (type) {
+         IslandType.CONNECTED -> stringResource(R.string.island_connected_text)
+         IslandType.TAKING_OVER -> stringResource(R.string.island_taking_over_text)
+         IslandType.MOVED_TO_REMOTE -> stringResource(R.string.island_moved_to_remote_text)
+-        IslandType.MOVED_TO_OTHER_DEVICE -> {
+-            if (otherDeviceName.isNullOrEmpty()) {
+-                Log.w("IslandWindow", "Other device name is null or empty for MOVED_TO_OTHER_DEVICE type")
+-            }
+-            if (reversed) {
+-                stringResource(R.string.island_moved_to_other_device_reversed_text)
+-            } else {
+-                stringResource(R.string.island_moved_to_other_device_text, otherDeviceName ?: "")
+-            }
+-        }
++        IslandType.MOVED_TO_OTHER_DEVICE -> if (reversed) {
++            stringResource(R.string.island_moved_to_other_device_reversed_text)
++        } else stringResource(R.string.island_moved_to_other_device_text, otherDeviceName.orEmpty())
++    }
++    val currentResetTimer by rememberUpdatedState(resetTimer)
++    val currentChangeState by rememberUpdatedState(changeState)
++    val currentOpenApp by rememberUpdatedState(openApp)
++    val currentSettings by rememberUpdatedState(islandSettings)
++    val currentControlsVisible by rememberUpdatedState(controlsVisible)
++    val currentForceControls by rememberUpdatedState(forceControls)
++    val currentIslandState by rememberUpdatedState(islandState)
++
++    fun toggleControls() {
++        showControls = !showControls
++        currentResetTimer(if (showControls || currentForceControls) 8000L else 4500L)
      }
  
 -    val listeningModeControlHeight = with(density) { if (islandSettings.showListeningModeControl) 72.dp.toPx() else 0f }
-+    val listeningModeControlHeight = with(density) { if (islandSettings.showListeningModeControl) islandSettings.listeningModeButtonHeight.dp.toPx() else 0f }
+-
+-    val bottomAlign = islandSettings.expandedHeight - listeningModeControlHeight > 200f &&
+-        islandSettings.offsetY < 150f
+-
+-    val animationCoroutineScope = rememberCoroutineScope()
++    val batteryProgress = remember { Animatable(0f) }
++    LaunchedEffect(batteryLevel) {
++        batteryProgress.animateTo(batteryLevel.coerceIn(0, 100) / 100f, tween(1100, easing = BatteryEasing))
++    }
  
-     val bottomAlign = islandSettings.expandedHeight - listeningModeControlHeight > 200f &&
-         islandSettings.offsetY < 150f
-@@ -216,11 +224,11 @@ fun IslandContent(
-                     color = textColor.copy(if (borderWidthDp > 0.dp) 0.2f else 0f),
-                     shape = shape
-                 )
--                .pointerInput(Unit) {
-+                .pointerInput(showControls, forceControls) {
+     Box(
+         modifier = Modifier
+             .requiredSize(width = widthDp, height = heightDp)
+             .padding(4.dp),
+-        contentAlignment = Alignment.Center
++        contentAlignment = Alignment.TopCenter
+     ) {
+-        Column(
++        Box(
+             modifier = Modifier
+                 .fillMaxSize()
+                 .clip(shape)
+-                .background(backgroundColorWithAlpha.value, shape)
+-                .border(
+-                    width = borderWidthDp,
+-                    color = textColor.copy(if (borderWidthDp > 0.dp) 0.2f else 0f),
+-                    shape = shape
+-                )
++                .background(background)
++                .border(borderWidthDp, textColor.copy(alpha = if (borderWidthDp > 0.dp) 0.2f else 0f), shape)
+                 .pointerInput(Unit) {
                      awaitPointerEventScope {
                          while (true) {
                              awaitPointerEvent()
 -                            resetTimer()
-+                            resetTimer(if (showControls || forceControls) 8000L else 4500L)
++                            currentResetTimer(if (currentControlsVisible) 8000L else 4500L)
                          }
                      }
                  }
-@@ -228,18 +236,18 @@ fun IslandContent(
+                 .pointerInput(Unit) {
                      detectVerticalDragGestures { _, dragAmount ->
-                         if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
-                         else changeState(
+-                        if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
+-                        else changeState(
 -                            if (islandSettings.keepCompactVisible) IslandState.COMPACT else IslandState.CLOSE,
-+                            IslandState.CLOSE,
-                             true
-                         )
+-                            true
+-                        )
++                        if (dragAmount > 0) {
++                            if (currentIslandState == IslandState.COMPACT) currentChangeState(IslandState.EXPANDED, true)
++                            else if (currentIslandState == IslandState.EXPANDED) showControls = true
++                        } else {
++                            if (currentControlsVisible && !currentForceControls) showControls = false
++                            else currentChangeState(
++                                if (currentSettings.keepCompactVisible) IslandState.COMPACT else IslandState.CLOSE,
++                                true
++                            )
++                        }
                      }
                  }
 -                .padding(padding.value.dp),
-+                .padding(start = padding.value.dp, end = padding.value.dp, top = padding.value.dp, bottom = (padding.value + if (islandState == IslandState.EXPANDED) 6f else 0f).dp),
-             verticalArrangement = Arrangement.spacedBy(16.dp)
+-            verticalArrangement = Arrangement.spacedBy(16.dp)
          ) {
-             Row(
-                 modifier = Modifier
-                     .fillMaxWidth()
+-            Row(
+-                modifier = Modifier
+-                    .fillMaxWidth()
 -                    .weight(1f)
-+                    .requiredHeight(with(density) { islandSettings.expandedHeight.toDp() } - 32.dp)
-                     .pointerInput(islandState) {
-                         detectTapGestures(
-                             onPress = {
-@@ -250,16 +258,12 @@ fun IslandContent(
-                             onTap = {
-                                 when (islandState) {
-                                     IslandState.EXPANDED -> {
--                                        if (islandSettings.expandedOpenAppOnTap) openApp()
--                                        else if (islandSettings.keepCompactVisible) changeState(
--                                            IslandState.COMPACT,
--                                            false
--                                        )
-+                                        showControls = !showControls
-+                                        resetTimer(if (showControls) 8000L else 4500L)
-                                     }
- 
-                                     IslandState.COMPACT -> {
--                                        if (islandSettings.compactOpenAppOnTap) openApp()
--                                        else changeState(IslandState.EXPANDED, true)
-+                                        changeState(IslandState.EXPANDED, true)
-                                     }
- 
-                                     else -> {}
-@@ -267,22 +271,7 @@ fun IslandContent(
-                             },
-                             onLongPress = {
-                                 animationCoroutineScope.launch { scale.animateTo(0f) }
+-                    .pointerInput(islandState) {
+-                        detectTapGestures(
+-                            onPress = {
+-                                scale.animateTo(1f, springSpec)
+-                                tryAwaitRelease()
+-                                scale.animateTo(0f)
+-                            },
+-                            onTap = {
 -                                when (islandState) {
 -                                    IslandState.EXPANDED -> {
--                                        if (!islandSettings.expandedOpenAppOnTap) openApp()
+-                                        if (islandSettings.expandedOpenAppOnTap) openApp()
 -                                        else if (islandSettings.keepCompactVisible) changeState(
 -                                            IslandState.COMPACT,
 -                                            false
@@ -1450,42 +1803,435 @@ index 16758cd..df0312e 100644
 -                                    }
 -
 -                                    IslandState.COMPACT -> {
--                                        if (!islandSettings.compactOpenAppOnTap) openApp()
+-                                        if (islandSettings.compactOpenAppOnTap) openApp()
 -                                        else changeState(IslandState.EXPANDED, true)
 -                                    }
 -
 -                                    else -> {}
 -                                }
-+                                openApp()
-                             }
-                         )
-                     },
-@@ -423,11 +412,11 @@ fun IslandContent(
+-                            },
+-                            onLongPress = {
+-                                animationCoroutineScope.launch { scale.animateTo(0f) }
+-                                when (islandState) {
+-                                    IslandState.EXPANDED -> {
+-                                        if (!islandSettings.expandedOpenAppOnTap) openApp()
+-                                        else if (islandSettings.keepCompactVisible) changeState(
+-                                            IslandState.COMPACT,
+-                                            false
+-                                        )
++            AnimatedVisibility(
++                visible = islandState != IslandState.CLOSE,
++                enter = fadeIn(tween(50, delayMillis = 170)) + scaleIn(tween(50, delayMillis = 170), initialScale = 0.95f),
++                exit = fadeOut(tween(35)),
++                modifier = Modifier.align(Alignment.TopCenter)
++                    .requiredWidth(headerWidthDp)
++                    .requiredHeight(headerHeightDp)
++            ) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxSize()
++                        .pointerInput(Unit) {
++                            detectTapGestures(
++                                onTap = {
++                                    when (currentIslandState) {
++                                        IslandState.EXPANDED -> if (currentSettings.expandedOpenAppOnTap) currentOpenApp()
++                                            else toggleControls()
++                                        IslandState.COMPACT -> if (currentSettings.compactOpenAppOnTap) currentOpenApp()
++                                            else currentChangeState(IslandState.EXPANDED, true)
++                                        IslandState.CLOSE -> Unit
+                                     }
+-
+-                                    IslandState.COMPACT -> {
+-                                        if (!islandSettings.compactOpenAppOnTap) openApp()
+-                                        else changeState(IslandState.EXPANDED, true)
++                                },
++                                onLongPress = {
++                                    when (currentIslandState) {
++                                        IslandState.EXPANDED -> if (currentSettings.expandedOpenAppOnTap) toggleControls() else currentOpenApp()
++                                        IslandState.COMPACT -> if (currentSettings.compactOpenAppOnTap) currentChangeState(IslandState.EXPANDED, true) else currentOpenApp()
++                                        IslandState.CLOSE -> Unit
+                                     }
+-
+-                                    else -> {}
+                                 }
+-                            }
+-                        )
+-                    },
+-                verticalAlignment = if (bottomAlign && islandState == IslandState.EXPANDED) Alignment.Bottom else Alignment.CenterVertically,
+-                horizontalArrangement = Arrangement.SpaceBetween
+-            ) {
+-                val useMonochrome = when (islandState) {
+-                    IslandState.EXPANDED -> islandSettings.expandedUseMonochrome
+-                    IslandState.COMPACT -> islandSettings.compactUseMonochrome
+-                    IslandState.CLOSE -> islandSettings.compactUseMonochrome
+-                }
+-                AnimatedContent(
+-                    targetState = useMonochrome,
+-                ) {
+-                    if (it) {
+-                        Icon(
+-                            imageVector = LocalIcons.current.AirPodsPro3,
+-                            contentDescription = null,
+-                            tint = textColor,
+-                            modifier = Modifier.fillMaxHeight(0.8f)
+-                        )
+-                    } else {
+-                        Image(
+-                            bitmap = ImageBitmap.imageResource(coreR.drawable.img_airpods_pro_2_buds), // TODO: use correct icon for model
+-                            contentDescription = null,
+-                            modifier = Modifier
+-                                .heightIn(max = 64.dp)
+-                                .aspectRatio(1f)
+-                                .fillMaxHeight(0.8f)
+-                        )
+-                    }
+-                }
+-
+-                AnimatedVisibility(
+-                    visible = islandState == IslandState.EXPANDED,
+-                    modifier = Modifier
+-                        .weight(1f)
+-                        .padding(horizontal = 12.dp)
+-                ) {
+-                    Column {
+-                        AnimatedVisibility(visible = islandSettings.fontSize > 15) {
+-                            Text(
+-                                text = typeText,
+-                                style = MaterialTheme.typography.bodyMedium,
+-                                fontSize = islandSettings.fontSize.sp * 0.65f,
+-                                fontWeight = FontWeight.SemiBold,
+-                                color = textColor.copy(0.6f),
+                             )
+-                        }
+-
+-                        Text(
+-                            text = name,
+-                            style = MaterialTheme.typography.titleLarge,
+-                            fontSize = islandSettings.fontSize.sp,
+-                            color = textColor,
+-                            maxLines = 1,
+-                            softWrap = false,
+-                            overflow = TextOverflow.Ellipsis,
+-                            modifier = Modifier.fillMaxWidth(),
+-                        )
+-                    }
+-                }
+-
+-                val currentBatteryStyle = when (islandState) {
+-                    IslandState.EXPANDED -> islandSettings.expandedBatteryStyle
+-                    IslandState.COMPACT -> islandSettings.compactBatteryStyle
+-                    IslandState.CLOSE -> islandSettings.compactBatteryStyle
+-                }
+-
+-                val showRing = currentBatteryStyle == OverlayBatteryStyle.CIRCLE || currentBatteryStyle == OverlayBatteryStyle.CIRCLE_TEXT
+-                val showText = currentBatteryStyle == OverlayBatteryStyle.TEXT || currentBatteryStyle == OverlayBatteryStyle.CIRCLE_TEXT
+-
+-                BoxWithConstraints(
+-                    modifier = Modifier
+-                        .heightIn(max = 64.dp)
+-                        .fillMaxHeight(0.8f)
+-                        .aspectRatio(1f),
+-                    contentAlignment = Alignment.Center
++                        },
++                    horizontalArrangement = Arrangement.SpaceBetween,
++                    verticalAlignment = Alignment.CenterVertically
+                 ) {
+-                    val isDarkTheme = backgroundColor.luminance() < 0.5f
+-                    val batteryColor =
+-                        if (batteryLevel > 25) if (isDarkTheme) Color(0xFF2ED158) else Color(0xFF35C759)
+-                        else if (isDarkTheme) Color(0xFFFC4244) else Color(0xFFfe373C)
+-
+-                    this@Row.AnimatedVisibility(
+-                        visible = showRing,
+-                        enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
+-                        exit = fadeOut(animationSpec = tween(100)),
++                    // Round items are aligned with the centres of the shell's
++                    // two curved ends, even when the user resizes the island.
++                    val iconSize = minOf(headerHeightDp * 0.68f, headerWidthDp * if (expanded) 0.24f else 0.42f, 64.dp)
++                    val endPadding = ((headerHeightDp - iconSize) / 2f).coerceIn(0.dp, headerWidthDp * 0.07f)
++                    Row(
++                        modifier = Modifier.fillMaxSize().padding(horizontal = endPadding),
++                        horizontalArrangement = Arrangement.SpaceBetween,
++                        verticalAlignment = Alignment.CenterVertically
+                     ) {
+-                        val strokeWidthPx = with(LocalDensity.current) { (maxHeight / 10f).toPx() }
+-
+-                        val progress = batteryLevel / 100f
+-
+-                        Canvas(
+-                            modifier = Modifier.fillMaxSize()
+-                        ) {
+-                            val startAngle = -90f
+-                            val stroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+-
+-                            drawArc(
+-                                color = batteryColor.copy(0.2f),
+-                                startAngle = 0f,
+-                                sweepAngle = 360f,
+-                                useCenter = false,
+-                                style = stroke
+-                            )
+-
+-                            drawArc(
+-                                color = batteryColor,
+-                                startAngle = startAngle,
+-                                sweepAngle = 360f * progress,
+-                                useCenter = false,
+-                                style = stroke
++                        val useMonochrome = if (expanded) islandSettings.expandedUseMonochrome else islandSettings.compactUseMonochrome
++                        if (useMonochrome) {
++                            Icon(LocalIcons.current.AirPodsPro3, null, Modifier.size(iconSize), tint = textColor)
++                        } else {
++                            Image(
++                                bitmap = ImageBitmap.imageResource(coreR.drawable.img_airpods_pro_2_buds),
++                                contentDescription = null,
++                                modifier = Modifier.size(iconSize)
+                             )
+                         }
+-                    }
+-                    this@Row.AnimatedVisibility(
+-                        visible = showText,
+-                        enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
+-                        exit = fadeOut(animationSpec = tween(100)),
+-                    ) {
+-                        val fontSize = with(LocalDensity.current) {
+-                            (maxHeight / 2.5f).toSp()
++                        if (expanded) {
++                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
++                                if (islandSettings.fontSize > 15) {
++                                    Text(typeText, color = textColor.copy(alpha = 0.6f),
++                                        fontSize = (islandSettings.fontSize * 0.65f).sp,
++                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
++                                }
++                                Text(
++                                    text = name,
++                                    color = textColor,
++                                    fontWeight = FontWeight.SemiBold,
++                                    fontSize = islandSettings.fontSize.sp,
++                                    maxLines = 1,
++                                    softWrap = false,
++                                    overflow = TextOverflow.Ellipsis
++                                )
++                            }
++                        }
++                        val style = if (expanded) islandSettings.expandedBatteryStyle else islandSettings.compactBatteryStyle
++                        val showRing = style == OverlayBatteryStyle.CIRCLE || style == OverlayBatteryStyle.CIRCLE_TEXT
++                        val showText = style == OverlayBatteryStyle.TEXT || style == OverlayBatteryStyle.CIRCLE_TEXT
++                        val batteryColor = if (batteryLevel > 25) {
++                            if (baseColor.luminance() < 0.5f) Color(0xFF38E678) else Color(0xFF35C759)
++                        } else Color(0xFFFC4244)
++                        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
++                            if (showRing) {
++                                Canvas(Modifier.fillMaxSize()) {
++                                    val strokeWidth = size.minDimension / 11f
++                                    val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
++                                    val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
++                                    val stroke = Stroke(strokeWidth, cap = StrokeCap.Round)
++                                    drawArc(batteryColor.copy(alpha = 0.2f), -90f, 360f, false, topLeft, arcSize, style = stroke)
++                                    drawArc(batteryColor, -90f, 360f * batteryProgress.value, false, topLeft, arcSize, style = stroke)
++                                }
++                            }
++                            if (showText) {
++                                Text(
++                                    text = "${batteryLevel.coerceIn(0, 100)}%",
++                                    fontSize = with(density) { (iconSize * 0.31f).toSp() },
++                                    fontWeight = FontWeight.SemiBold,
++                                    color = batteryColor,
++                                    maxLines = 1,
++                                    softWrap = false,
++                                    textAlign = TextAlign.Center
++                                )
++                            }
+                         }
+-                        Text(
+-                            text = batteryLevel.toString(),
+-                            style = MaterialTheme.typography.bodyLarge.copy(
+-                                fontSize = fontSize,
+-                                fontWeight = FontWeight.SemiBold
+-                            ),
+-                            color = batteryColor,
+-                            maxLines = 1,
+-                            softWrap = false,
+-                            textAlign = TextAlign.Center,
+-                        )
+                     }
+                 }
              }
  
              AnimatedVisibility(
 -                visible = islandSettings.showListeningModeControl && islandState == IslandState.EXPANDED,
-+                visible = (showControls || forceControls) && islandState == IslandState.EXPANDED,
-                 enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
-                 exit = fadeOut(animationSpec = tween(100)),
+-                enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
+-                exit = fadeOut(animationSpec = tween(100)),
++                visible = controlsVisible,
++                enter = fadeIn(tween(50, delayMillis = 170)) + scaleIn(tween(50, delayMillis = 170), initialScale = 0.95f),
++                exit = fadeOut(tween(35)),
                  modifier = Modifier
 -                    .requiredHeightIn(min = 20.dp, max = 64.dp)
-+                    .requiredHeight(islandSettings.listeningModeButtonHeight.dp)
-                     .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
-                     .weight(1f)
+-                    .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
+-                    .weight(1f)
++                    .align(Alignment.TopCenter)
++                    .offset(y = with(density) { (headerHeight.toDp() - 8.dp).coerceAtLeast(20.dp) })
++                    .requiredWidth(with(density) { (expandedWidth.toDp() - 8.dp).coerceAtLeast(1.dp) })
++                    .requiredHeight(panelHeightDp)
              ) {
-@@ -442,7 +431,8 @@ fun IslandContent(
-                         onNoiseControlModeChanged = onNoiseControlModeChanged,
-                         adaptiveStrength = adaptiveStrength,
-                         onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
+-                LibrePodsTheme(
+-                    design = LocalDesign.current,
+-                    darkTheme = backgroundColor.luminance() < 0.5f
+-                ){
+-                    NoiseControlSettings(
+-                        modifier = Modifier.fillMaxHeight(),
+-                        showOffListeningMode = showOffListeningMode,
+-                        noiseControlModeValue = noiseControlModeValue,
+-                        onNoiseControlModeChanged = onNoiseControlModeChanged,
+-                        adaptiveStrength = adaptiveStrength,
+-                        onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
 -                        showLabels = false
-+                        showLabels = false,
-+                        iconSize = islandSettings.modeIconSize
-                     )
-                 }
+-                    )
+-                }
++                IslandListeningControls(
++                    showOffListeningMode = showOffListeningMode,
++                    noiseControlModeValue = noiseControlModeValue,
++                    onNoiseControlModeChanged = onNoiseControlModeChanged,
++                    barHeight = barHeight,
++                    iconSize = (islandSettings.modeIconSize / 2f).dp,
++                    horizontalInset = islandSettings.modeControlHorizontalInset.dp,
++                    selectionInset = islandSettings.modeSelectionInset.dp,
++                    labelColor = textColor,
++                    modifier = Modifier.fillMaxSize()
++                )
              }
+         }
+     }
+ }
+ 
+-@Preview
+-@Composable
+-fun IslandContentPreview(){
+-    IslandContent(
+-        name = "Kavish's AirPods Pro 3",
+-        type = IslandType.CONNECTED,
+-        batteryLevel = 75,
+-        reversed = false,
+-        otherDeviceName = null,
+-
+-        islandState = IslandState.EXPANDED,
+-        islandSettings = IslandSettings(),
++// Design 04 uses the existing LibrePods mode assets, not screenshot crops.
++private data class IslandListeningMode(val value: Int, val label: Int, val icon: Int)
+ 
+-        openApp = {},
+-        changeState = { _, _ -> },
+-        onClosed = {},
+-        resetTimer = {},
+-
+-        showOffListeningMode = false,
+-        noiseControlModeValue = 0,
+-        onNoiseControlModeChanged = {},
+-        adaptiveStrength = 0,
+-        onAdaptiveStrengthChanged = {}
+-    )
++@Composable
++private fun IslandListeningControls(
++    showOffListeningMode: Boolean,
++    noiseControlModeValue: Int,
++    onNoiseControlModeChanged: (Int) -> Unit,
++    barHeight: Dp,
++    iconSize: Dp,
++    horizontalInset: Dp,
++    selectionInset: Dp,
++    labelColor: Color,
++    modifier: Modifier = Modifier
++) {
++    val modes = remember(showOffListeningMode) {
++        buildList {
++            if (showOffListeningMode) add(IslandListeningMode(1, R.string.off, R.drawable.ic_noise_cancellation))
++            add(IslandListeningMode(3, R.string.transparency, R.drawable.ic_transparency))
++            add(IslandListeningMode(4, R.string.adaptive, R.drawable.ic_adaptive))
++            add(IslandListeningMode(2, R.string.noise_cancellation, R.drawable.ic_noise_cancellation))
++        }
++    }
++    val selected = modes.indexOfFirst { it.value == noiseControlModeValue }.let { if (it < 0) 0 else it }
++    val position by animateFloatAsState(selected.toFloat(), tween(380, easing = SelectionEasing))
++    val density = LocalDensity.current
++    val railColor = Color(0xFF222225)
++    val roundedShape = RoundedCornerShape(percent = 50)
++    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
++        BoxWithConstraints(
++            modifier = Modifier
++                .fillMaxWidth()
++                .padding(horizontal = horizontalInset.coerceIn(2.dp, 32.dp))
++                .height(barHeight)
++                .clip(roundedShape)
++                .background(railColor)
++        ) {
++            val cellWidth = maxWidth / modes.size
++            val inset = selectionInset.coerceIn(0.dp, minOf(cellWidth / 4f, barHeight / 4f))
++            val indicatorWidth = (cellWidth - inset * 2).coerceAtLeast(1.dp)
++            val indicatorHeight = (barHeight - inset * 2).coerceAtLeast(1.dp)
++            Box(
++                modifier = Modifier
++                    .align(Alignment.CenterStart)
++                    .offset {
++                        IntOffset(with(density) {
++                            (cellWidth * position + inset).toPx().roundToInt()
++                        }, 0)
++                    }
++                    .width(indicatorWidth)
++                    .height(indicatorHeight)
++                    .background(Brush.verticalGradient(listOf(Color(0xFF34AEFF), Color(0xFF007AFF))), roundedShape)
++            )
++            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
++                modes.forEachIndexed { index, mode ->
++                    val checked = index == selected
++                    val tint by animateColorAsState(if (checked) Color.White else Color(0xFFBCBCC4), tween(150))
++                    Box(
++                        modifier = Modifier
++                            .weight(1f)
++                            .fillMaxHeight()
++                            .selectable(
++                                selected = checked,
++                                role = Role.RadioButton,
++                                indication = null,
++                                interactionSource = remember { MutableInteractionSource() },
++                                onClick = { onNoiseControlModeChanged(mode.value) }
++                            ),
++                        contentAlignment = Alignment.Center
++                    ) {
++                        Icon(
++                            painter = painterResource(mode.icon),
++                            contentDescription = stringResource(mode.label),
++                            tint = tint,
++                            // The original 48dp asset includes transparent padding.
++                            // Keep the historic setting scale while limiting the image
++                            // to its cell, so resize gestures never overlap neighbours.
++                            modifier = Modifier.size(minOf(iconSize * 2f, barHeight, cellWidth))
++                        )
++                    }
++                }
++            }
++        }
++        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
++            AnimatedContent(
++                targetState = modes[selected].label,
++                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(90)) },
++                label = "Active listening mode"
++            ) { label ->
++                Text(
++                    text = stringResource(label),
++                    color = labelColor.copy(alpha = 0.88f),
++                    style = MaterialTheme.typography.labelMedium,
++                    fontSize = 12.sp,
++                    textAlign = TextAlign.Center,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                    modifier = Modifier.padding(horizontal = 6.dp)
++                )
++            }
++        }
++    }
+ }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..1e4cfc5 100644
+index 78ae9e0..393ca92 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 @@ -101,6 +101,8 @@ class IslandWindow(
@@ -1616,7 +2362,7 @@ index 78ae9e0..1e4cfc5 100644
              setupComposeView()
          }
  
-+        islandState = forcedState ?: IslandState.EXPANDED
++        islandState = forcedState ?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
 +
          if (composeView?.parent == null) {
              val params = createLayoutParams(islandState)
@@ -1642,7 +2388,7 @@ index 78ae9e0..1e4cfc5 100644
          }
          return WindowManager.LayoutParams(
 -            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt()
-+            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt().coerceIn(320, context.resources.displayMetrics.widthPixels)
++            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt().coerceIn(minOf(320, context.resources.displayMetrics.widthPixels), context.resources.displayMetrics.widthPixels)
              else WindowManager.LayoutParams.WRAP_CONTENT,
              WindowManager.LayoutParams.WRAP_CONTENT,
              windowType,
@@ -1807,10 +2553,32 @@ index f6fae27..f75363a 100644
  
      private fun cleanupAndRemoveView() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
-index 2f67d6a..9788157 100644
+index 2f67d6a..3fa1617 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
-@@ -516,8 +516,8 @@ fun DeviceListScreen(
+@@ -89,6 +89,7 @@ import kotlin.time.Duration.Companion.milliseconds
+ fun DeviceListScreen(
+     devices: Map<MacAddress, Device<*, *, *>>,
+     navigateToAppSettings: () -> Unit,
++    navigateToFinder: (MacAddress) -> Unit,
+     navigateToDevice: (MacAddress) -> Unit,
+     navigateToHeartRateScreen: (MacAddress) -> Unit
+ ) {
+@@ -499,6 +500,13 @@ fun DeviceListScreen(
+                         orientation = StyledListItemOrientation.Vertical
+                     )
+ 
++                    if (device is AppleDevice) {
++                        StyledListItem(
++                            contentText = "Finder",
++                            onClick = { navigateToFinder(macAddress) }
++                        )
++                    }
++
+                     if (connectionState == ConnectionState.CONNECTED) {
+                         when (deviceState) {
+                             is AppleState -> {
+@@ -516,8 +524,8 @@ fun DeviceListScreen(
                                                  content = {
                                                      NoiseControlSettings(
                                                          modifier = Modifier.padding(vertical = 8.dp).height(64.dp),
@@ -1821,7 +2589,7 @@ index 2f67d6a..9788157 100644
                                                          onNoiseControlModeChanged = { newMode ->
                                                              CoroutineScope(Dispatchers.IO).launch {
                                                                  (device as AppleDevice).setControlCommand(
-@@ -526,7 +526,7 @@ fun DeviceListScreen(
+@@ -526,7 +534,7 @@ fun DeviceListScreen(
                                                                  )
                                                              }
                                                          },
@@ -1905,7 +2673,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..631934e 100644
+index 99f98e2..6147344 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -1916,37 +2684,53 @@ index 99f98e2..631934e 100644
  import me.kavishdevar.librepods.R
  import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
  import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
-@@ -111,7 +112,8 @@ fun AppleSettingsRoute(
+@@ -78,6 +79,9 @@ import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettin
+ import me.kavishdevar.librepods.presentation.components.apple.PressAndHoldSettings
+ import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
+ import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
++import me.kavishdevar.librepods.presentation.components.primitives.StyledList
++import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
++import me.kavishdevar.librepods.presentation.navigation.ExtraSection
+ import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
+ import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
+ import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
+@@ -111,7 +115,10 @@ fun AppleSettingsRoute(
      navigateToDebugScreen: () -> Unit,
      navigateToHeartRateScreen: () -> Unit,
      navigateToOverlaySettings: () -> Unit,
 -    navigateToProxConnectSettings: () -> Unit
 +    navigateToProxConnectSettings: () -> Unit,
-+    navigateToExtras: () -> Unit
++    navigateToExtras: () -> Unit,
++    navigateToFinder: () -> Unit = {},
++    navigateToExtraSection: (ExtraSection) -> Unit = {}
  ) {
      val uiState by viewModel.uiState.collectAsState()
  
-@@ -147,7 +149,8 @@ fun AppleSettingsRoute(
+@@ -147,7 +154,10 @@ fun AppleSettingsRoute(
          navigateToHeartRateScreen = navigateToHeartRateScreen,
          navigateToDebugScreen = navigateToDebugScreen,
          navigateToOverlaySettings = navigateToOverlaySettings,
 -        navigateToProxConnectSettings = navigateToProxConnectSettings
 +        navigateToProxConnectSettings = navigateToProxConnectSettings,
-+        navigateToExtras = navigateToExtras
++        navigateToExtras = navigateToExtras,
++        navigateToFinder = navigateToFinder,
++        navigateToExtraSection = navigateToExtraSection
      )
  }
  
-@@ -187,7 +190,8 @@ fun AppleSettingsScreen(
+@@ -187,7 +197,10 @@ fun AppleSettingsScreen(
      navigateToHeartRateScreen: () -> Unit,
      navigateToDebugScreen: () -> Unit,
      navigateToOverlaySettings: () -> Unit,
 -    navigateToProxConnectSettings: () -> Unit
 +    navigateToProxConnectSettings: () -> Unit,
-+    navigateToExtras: () -> Unit
++    navigateToExtras: () -> Unit,
++    navigateToFinder: () -> Unit = {},
++    navigateToExtraSection: (ExtraSection) -> Unit = {}
  ) {
      val state = uiState.state
      val settings = uiState.settings
-@@ -240,6 +244,9 @@ fun AppleSettingsScreen(
+@@ -240,6 +253,9 @@ fun AppleSettingsScreen(
              }
          }
  
@@ -1956,7 +2740,21 @@ index 99f98e2..631934e 100644
          LazyColumn(
              modifier = Modifier.padding(horizontal = 16.dp),
              horizontalAlignment = Alignment.CenterHorizontally
-@@ -267,7 +274,7 @@ fun AppleSettingsScreen(
+@@ -255,6 +271,13 @@ fun AppleSettingsScreen(
+                 )
+             }
+ 
++            item(key = "battery_extras") {
++                StyledListItem(
++                    contentText = "Battery alerts & history",
++                    onClick = { navigateToExtraSection(ExtraSection.BATTERY) }
++                )
++            }
++
+             item(key = "spacer_name") { Spacer(modifier = Modifier.height(16.dp)) }
+             item(key = "name") {
+                 StyledListItem(
+@@ -267,7 +290,7 @@ fun AppleSettingsScreen(
              val hasHearingAidCapability = baseCapabilities.contains(BaseCapability.HEARING_AID)
              val hasPPECapability = baseCapabilities.contains(BaseCapability.PPE)
  
@@ -1965,7 +2763,7 @@ index 99f98e2..631934e 100644
                  if (hasPPECapability || uiState.vendorIdHook) {
                      item(key = "spacer_hearing_health") {
                          Spacer(modifier = Modifier.height(24.dp))
-@@ -284,7 +291,7 @@ fun AppleSettingsScreen(
+@@ -284,7 +307,7 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -1974,7 +2772,7 @@ index 99f98e2..631934e 100644
                  item(key = "spacer_noise") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -310,7 +317,7 @@ fun AppleSettingsScreen(
+@@ -310,7 +333,7 @@ fun AppleSettingsScreen(
                  if (baseCapabilities.contains(BaseCapability.ADAPTIVE_AUDIO)) {
                      item(key = "adaptive_strength") {
                          AnimatedVisibility(
@@ -1983,7 +2781,7 @@ index 99f98e2..631934e 100644
                              enter = remember {
                                  fadeIn() + slideInVertically()
                              },
-@@ -328,6 +335,7 @@ fun AppleSettingsScreen(
+@@ -328,6 +351,7 @@ fun AppleSettingsScreen(
  
                              LaunchedEffect(sliderValue) {
                                  snapshotFlow { sliderValue.floatValue }
@@ -1991,16 +2789,26 @@ index 99f98e2..631934e 100644
                                      .debounce(100.milliseconds)
                                      .collect { value ->
                                          setControlCommandInt(
-@@ -355,7 +363,7 @@ fun AppleSettingsScreen(
+@@ -355,7 +379,17 @@ fun AppleSettingsScreen(
                  }
              }
  
 -            if (metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8) {
++            item(key = "listening_extras") {
++                Spacer(Modifier.height(16.dp))
++                StyledListItem(
++                    contentText = "Listening profiles & places",
++                    supportingText = "Live translate and automatic listening modes",
++                    orientation = StyledListItemOrientation.Vertical,
++                    onClick = { navigateToExtraSection(ExtraSection.LISTENING) }
++                )
++            }
++
 +            if ((android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled) && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
                  item(key = "spacer_recording") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -369,7 +377,7 @@ fun AppleSettingsScreen(
+@@ -369,7 +403,7 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -2009,7 +2817,7 @@ index 99f98e2..631934e 100644
                  val showAlertDisabledMessage = state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
                  item(key = "spacer_heart_rate") {
                      Spacer(modifier = Modifier.height(16.dp))
-@@ -384,7 +392,19 @@ fun AppleSettingsScreen(
+@@ -384,7 +418,17 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -2018,19 +2826,30 @@ index 99f98e2..631934e 100644
 +                Spacer(modifier = Modifier.height(16.dp))
 +            }
 +            item(key = "extras") {
-+                StyledListItem(
-+                    contentText = "Finder & extras",
-+                    supportingText = "Last-seen, proximity, ring, left-behind, translate, profiles, battery alerts",
-+                    onClick = navigateToExtras,
-+                    orientation = StyledListItemOrientation.Vertical
-+                )
++                StyledList(title = "Additional features") {
++                    styledListItem(contentText = "Finder", onClick = navigateToFinder)
++                    styledListItem(contentText = "Extras", onClick = navigateToExtras)
++                }
 +            }
 +
 +            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && (android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled)) {
                  item(key = "spacer_press_hold") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -461,7 +481,7 @@ fun AppleSettingsScreen(
+@@ -398,6 +442,12 @@ fun AppleSettingsScreen(
+                 }
+             }
+ 
++            item(key = "stem_extras") {
++                Spacer(Modifier.height(16.dp))
++                StyledListItem(contentText = "Stem actions & assistant",
++                    onClick = { navigateToExtraSection(ExtraSection.STEM) })
++            }
++
+             item(key = "spacer_call") {
+                 Spacer(modifier = Modifier.height(16.dp))
+             }
+@@ -461,7 +511,7 @@ fun AppleSettingsScreen(
                      adaptiveVolumeCapability = adaptiveVolumeCapability,
                      conversationAwarenessCapability = conversationAwarenessCapability,
                      loudSoundReductionCapability = loudSoundReductionCapability,
@@ -2039,7 +2858,16 @@ index 99f98e2..631934e 100644
                      adaptiveVolumeChecked = adaptiveVolumeChecked,
                      onAdaptiveVolumeCheckedChange = { checked ->
                          setControlCommandBoolean(
-@@ -492,7 +512,7 @@ fun AppleSettingsScreen(
+@@ -489,10 +539,16 @@ fun AppleSettingsScreen(
+                 )
+             }
+ 
++            item(key = "audio_extras") {
++                Spacer(Modifier.height(16.dp))
++                StyledListItem(contentText = "Conversation & name recognition",
++                    onClick = { navigateToExtraSection(ExtraSection.AUDIO) })
++            }
++
              item(key = "spacer_connection") { Spacer(modifier = Modifier.height(16.dp)) }
              item(key = "connection") {
                  ConnectionSettings(
@@ -2048,7 +2876,7 @@ index 99f98e2..631934e 100644
                      onAutomaticEarDetectionChanged = { enabled -> setControlCommandBoolean(ControlCommandIdentifier.EAR_DETECTION_CONFIG, enabled); updateSettings { it.copy(earDetectionEnabled = enabled) } },
                      automaticConnectionEnabled = state.controlStates[ControlCommandIdentifier.SMART_ROUTING_MODE]?.getOrNull(0) == 0x01.toByte(),
                      onAutomaticConnectionChanged = { setControlCommandBoolean(ControlCommandIdentifier.SMART_ROUTING_MODE, it) },
-@@ -525,10 +545,15 @@ fun AppleSettingsScreen(
+@@ -525,15 +581,28 @@ fun AppleSettingsScreen(
                  item(key = "spacer_sleep") { Spacer(modifier = Modifier.height(16.dp)) }
                  item(key = "sleep_detection") {
                      val id = ControlCommandIdentifier.SLEEP_DETECTION_CONFIG
@@ -2065,7 +2893,20 @@ index 99f98e2..631934e 100644
                          enabled = uiState.isPremium
                      )
                  }
-@@ -562,7 +587,7 @@ fun AppleSettingsScreen(
+             }
+ 
++            if (baseCapabilities.contains(BaseCapability.SLEEP_DETECTION)) {
++                item(key = "sleep_extras") {
++                    Spacer(Modifier.height(8.dp))
++                    StyledListItem(contentText = "Sleep detection schedule",
++                        onClick = { navigateToExtraSection(ExtraSection.SLEEP) })
++                }
++            }
++
+             if (baseCapabilities.contains(BaseCapability.HEAD_GESTURES)) {
+                 item(key = "spacer_head_tracking") { Spacer(modifier = Modifier.height(16.dp)) }
+                 item(key = "head_tracking") {
+@@ -562,7 +631,7 @@ fun AppleSettingsScreen(
                  )
              }
  
@@ -2074,7 +2915,7 @@ index 99f98e2..631934e 100644
                  item(key = "spacer_off_listening") { Spacer(modifier = Modifier.height(16.dp)) }
                  item(key = "off_listening") {
                      val id = ControlCommandIdentifier.ALLOW_OFF_OPTION
-@@ -674,7 +699,8 @@ fun AppleSettingsScreenPreviewApple() {
+@@ -674,7 +743,8 @@ fun AppleSettingsScreenPreviewApple() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -2084,7 +2925,7 @@ index 99f98e2..631934e 100644
          )
      }
  }
-@@ -715,7 +741,8 @@ fun AppleSettingsScreenPreviewMaterial() {
+@@ -715,7 +785,8 @@ fun AppleSettingsScreenPreviewMaterial() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -2131,50 +2972,52 @@ index 4b246a1..6967a59 100644
                          val low =
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 new file mode 100644
-index 0000000..038a1a7
+index 0000000..555cefc
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
-@@ -0,0 +1,497 @@
+@@ -0,0 +1,493 @@
 +package me.kavishdevar.librepods.presentation.screens.apple
 +
 +import android.Manifest
++import android.app.TimePickerDialog
 +import android.content.Intent
++import android.content.SharedPreferences
++import android.content.pm.PackageManager
++import android.location.LocationManager
 +import android.provider.Settings
 +import androidx.activity.compose.rememberLauncherForActivityResult
 +import androidx.activity.result.contract.ActivityResultContracts
 +import androidx.compose.foundation.Canvas
-+import androidx.compose.foundation.background
-+import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Column
-+import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.Spacer
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.height
 +import androidx.compose.foundation.layout.padding
 +import androidx.compose.foundation.rememberScrollState
 +import androidx.compose.foundation.verticalScroll
-+import androidx.compose.material3.Button
-+import androidx.compose.material3.DropdownMenu
-+import androidx.compose.material3.DropdownMenuItem
 +import androidx.compose.material3.LinearProgressIndicator
 +import androidx.compose.material3.MaterialTheme
-+import androidx.compose.material3.OutlinedButton
 +import androidx.compose.material3.OutlinedTextField
-+import androidx.compose.material3.Slider
-+import androidx.compose.material3.Switch
 +import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.collectAsState
 +import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableLongStateOf
 +import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.mutableFloatStateOf
 +import androidx.compose.runtime.remember
 +import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.delay
++import me.kavishdevar.librepods.core.bluetooth.MacAddress
 +import me.kavishdevar.librepods.core.bluetooth.ble.BLEManager
 +import me.kavishdevar.librepods.core.data.StemPressType
 +import me.kavishdevar.librepods.core.devices.AppleDevice
@@ -2182,452 +3025,446 @@ index 0000000..038a1a7
 +import me.kavishdevar.librepods.extras.ExtraAction
 +import me.kavishdevar.librepods.extras.ExtrasManager
 +import me.kavishdevar.librepods.extras.ExtrasPrefs
++import me.kavishdevar.librepods.presentation.components.primitives.StyledList
++import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
++import me.kavishdevar.librepods.presentation.components.primitives.StyledListScope
 +import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
++import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
++import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
++import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
++import me.kavishdevar.librepods.presentation.navigation.ExtraSection
 +import java.text.DateFormat
 +import java.util.Date
 +
-+/**
-+ * Fork screen: finder (last-seen, proximity, ring, left-behind), translate
-+ * mode, per-app listening profiles, battery alerts/history and custom
-+ * stem-press actions. All no-root.
-+ */
++/** All fork preferences keep their existing keys. Listen for changes from
++ * the service and other screens, so the cards also refresh while open. */
 +@Composable
-+fun ExtrasRoute(
-+    device: AppleDevice,
-+    navigateBack: (() -> Unit)?
++fun rememberExtrasPreferencesRevision(): Int {
++    val context = LocalContext.current
++    var revision by remember(context) { mutableIntStateOf(0) }
++    DisposableEffect(context) {
++        val prefs = ExtrasPrefs.prefs(context)
++        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
++        prefs.registerOnSharedPreferenceChangeListener(listener)
++        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
++    }
++    return revision
++}
++
++@Composable
++private fun StyledListScope.prefToggle(
++    key: String,
++    label: String,
++    description: String? = null,
++    default: Boolean = false,
++    revision: Int
 +) {
 +    val context = LocalContext.current
-+    val connectionState by device.connectionState.collectAsState()
-+    val rssiMap by BLEManager.rssiByDevice.collectAsState()
-+    val rssi = rssiMap[device.macAddress]
++    val checked = remember(revision, key) { ExtrasPrefs.bool(context, key, default) }
++    styledToggle(
++        label = label,
++        description = description,
++        checked = checked,
++        onCheckedChange = { ExtrasPrefs.setBool(context, key, it) }
++    )
++}
 +
-+    var refresh by remember { mutableStateOf(0) }
-+    fun bump() { refresh++ }
-+
-+    val locationPermission = rememberLauncherForActivityResult(
-+        ActivityResultContracts.RequestMultiplePermissions()
-+    ) { bump() }
-+
-+    StyledScaffold(
-+        title = "Finder & extras",
-+        navigateBack = navigateBack
-+    ) { topPadding, bottomPadding ->
++@Composable
++private fun ExtrasScaffold(
++    title: String,
++    navigateBack: (() -> Unit)?,
++    content: @Composable () -> Unit
++) {
++    StyledScaffold(title = title, navigateBack = navigateBack) { topPadding, bottomPadding ->
 +        Column(
-+            modifier = Modifier
-+                .padding(horizontal = 16.dp)
-+                .verticalScroll(rememberScrollState()),
-+            verticalArrangement = Arrangement.spacedBy(8.dp)
++            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
++            verticalArrangement = Arrangement.spacedBy(16.dp)
 +        ) {
-+            Spacer(modifier = Modifier.height(topPadding))
++            Spacer(Modifier.height(topPadding))
++            content()
++            Spacer(Modifier.height(bottomPadding))
++        }
++    }
++}
 +
-+            SectionTitle("Finder")
-+            Text(
-+                when (connectionState) {
-+                    ConnectionState.CONNECTED -> "Connected to this phone"
-+                    ConnectionState.AVAILABLE -> "Nearby (Bluetooth signal seen)"
-+                    else -> "Not connected"
-+                },
-+                style = MaterialTheme.typography.bodyLarge
-+            )
++/** Finder is deliberately independent of the connected-device screens. */
++@Composable
++fun FinderRoute(macAddress: MacAddress, device: AppleDevice?, navigateBack: (() -> Unit)?) {
++    val context = LocalContext.current
++    val connectionState = device?.connectionState?.collectAsState()?.value ?: ConnectionState.DISCONNECTED
++    val rssiMap by BLEManager.rssiByDevice.collectAsState()
++    val rssi = rssiMap[macAddress]
++    val revision = rememberExtrasPreferencesRevision()
++    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
++    LaunchedEffect(Unit) {
++        while (true) {
++            now = System.currentTimeMillis()
++            delay(1000)
++        }
++    }
++    var permissionRevision by remember { mutableIntStateOf(0) }
++    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
++        permissionRevision++
++    }
++    val locationGranted = remember(permissionRevision) {
++        context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
++            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
++    }
++    val lastSeen = remember(revision) { ExtrasManager.lastSeen(context) }
++    val ringing = remember(now, revision) { ExtrasManager.isRinging }
++    ExtrasScaffold("Finder", navigateBack) {
++        val status = when (connectionState) {
++            ConnectionState.CONNECTED -> "Connected to this phone"
++            ConnectionState.AVAILABLE -> "Nearby (Bluetooth signal seen)"
++            else -> "Not connected"
++        }
++        StyledList(title = "Nearby") {
++            styledListItem(contentText = "Connection", supportingText = status)
 +            if (rssi != null) {
 +                val (dbm, at) = rssi
-+                val ageSec = (System.currentTimeMillis() - at) / 1000
++                val ageSeconds = ((now - at) / 1000).coerceAtLeast(0)
 +                val closeness = when {
 +                    dbm >= -55 -> "Very close"
 +                    dbm >= -70 -> "Close"
 +                    dbm >= -85 -> "Nearby"
 +                    else -> "Far"
 +                }
-+                Text("Signal: $closeness ($dbm dBm, ${ageSec}s ago). Walk around and watch it rise.")
-+                LinearProgressIndicator(
-+                    progress = { ((dbm + 100) / 60f).coerceIn(0f, 1f) },
-+                    modifier = Modifier.fillMaxWidth()
++                styledListItem(
++                    contentText = "Bluetooth signal",
++                    supportingText = "$closeness · $dbm dBm · ${ageSeconds}s ago",
++                    orientation = StyledListItemOrientation.Vertical
 +                )
++                styledListItem(content = {
++                    LinearProgressIndicator(
++                        progress = { ((dbm + 100) / 60f).coerceIn(0f, 1f) },
++                        modifier = Modifier.fillMaxWidth()
++                    )
++                })
 +            } else {
-+                Text("No Bluetooth signal yet. Open the case or bring the AirPods closer.")
++                styledListItem(
++                    contentText = "No Bluetooth signal",
++                    supportingText = "Open the case or bring the AirPods closer.",
++                    orientation = StyledListItemOrientation.Vertical
++                )
 +            }
-+
-+            val lastSeen = remember(refresh) { ExtrasManager.lastSeen(context) }
++        }
++        StyledList(
++            title = "Last-seen location",
++            description = "Shows the phone's saved location when the AirPods were last seen."
++        ) {
 +            if (lastSeen != null) {
-+                Text(
-+                    "Last seen: " + DateFormat.getDateTimeInstance(
-+                        DateFormat.MEDIUM, DateFormat.SHORT
-+                    ).format(Date(lastSeen.third))
++                styledListItem(
++                    contentText = "Last seen",
++                    supportingText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastSeen.third)),
++                    orientation = StyledListItemOrientation.Vertical
 +                )
-+                OutlinedButton(onClick = { ExtrasManager.openLastSeenInMaps(context) }) {
-+                    Text("Open last-seen location in Maps")
-+                }
++                styledListItem(contentText = "Open in Maps", onClick = { ExtrasManager.openLastSeenInMaps(context) })
 +            } else {
-+                Text("No last-seen location saved yet. Grant location so it can be saved when they disconnect.")
-+                OutlinedButton(
-+                    onClick = {
-+                        locationPermission.launch(
-+                            arrayOf(
-+                                Manifest.permission.ACCESS_FINE_LOCATION,
-+                                Manifest.permission.ACCESS_COARSE_LOCATION
-+                            )
-+                        )
-+                    }
-+                ) { Text("Allow location for last-seen") }
++                styledListItem(contentText = "No location saved yet", orientation = StyledListItemOrientation.Vertical)
 +            }
-+
-+            var ringing by remember { mutableStateOf(ExtrasManager.isRinging) }
-+            Button(
-+                modifier = Modifier.fillMaxWidth(),
++            if (!locationGranted) {
++                styledListItem(contentText = "Allow location", onClick = {
++                    locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
++                })
++            }
++        }
++        StyledList(title = "Play sound", description = "Ringing requires connected AirPods outside the case. The sound is loud.") {
++            styledListItem(
++                contentText = if (ringing) "Stop ringing" else "Ring AirPods",
++                enabled = connectionState == ConnectionState.CONNECTED || ringing,
 +                onClick = {
-+                    if (ringing) ExtrasManager.stopRingBuds(context)
++                    if (ExtrasManager.isRinging) ExtrasManager.stopRingBuds(context)
 +                    else ExtrasManager.startRingBuds(context)
-+                    ringing = ExtrasManager.isRinging
-+                },
-+                enabled = connectionState == ConnectionState.CONNECTED || ringing
-+            ) {
-+                Text(if (ringing) "Stop ringing" else "Ring AirPods (loud)")
-+            }
-+            if (connectionState != ConnectionState.CONNECTED) {
-+                Text("Ringing needs the AirPods connected and out of the case.")
-+            }
-+
-+            ToggleRow(
-+                label = "Left-behind alert",
-+                description = "Notify if they disconnect and don't reconnect within 45 seconds (not when put in the case).",
-+                key = ExtrasPrefs.LEFT_BEHIND,
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+
-+            ToggleRow(
-+                label = "Enable unsupported features",
-+                description = "Noise control, press-and-hold, heart rate and recorder on devices below Android 17. May freeze the app (S21). Restart app after changing.",
-+                key = ExtrasPrefs.UNSUPPORTED_FEATURES,
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+
-+            SectionTitle("Live translate")
-+            Text("Switches to Transparency and opens Google Translate. Your previous mode is restored when you leave Translate.")
-+            Button(onClick = { ExtrasManager.launchTranslate(context) }) {
-+                Text("Start live translate")
-+            }
-+
-+            SectionTitle("Listening profiles")
-+            Text("Needs the LibrePods accessibility service enabled to see which app is in front.")
-+            OutlinedButton(
-+                modifier = Modifier.fillMaxWidth(),
-+                onClick = {
-+                    context.startActivity(
-+                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-+                    )
-+                }
-+            ) { Text("Open accessibility settings") }
-+            ToggleRow(
-+                label = "Navigation apps → Transparency",
-+                description = "Google Maps, Waze and similar.",
-+                key = ExtrasPrefs.PROFILE_NAVIGATION,
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+            ToggleRow(
-+                label = "Music & video apps → Noise Cancellation",
-+                description = "Spotify, YouTube, Netflix and similar.",
-+                key = ExtrasPrefs.PROFILE_MEDIA,
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+            ToggleRow(
-+                label = "Translate app → Transparency",
-+                description = "Applies whenever Google Translate is in front.",
-+                key = ExtrasPrefs.PROFILE_TRANSLATE,
-+                default = true,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+
-+            SectionTitle("Battery")
-+            ToggleRow(
-+                label = "Low battery alerts",
-+                description = "At 20% and 10% for each bud and the case.",
-+                key = ExtrasPrefs.LOW_BATTERY_ALERTS,
-+                default = true,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+            ToggleRow(
-+                label = "Charged alert",
-+                description = "Notify at 95% while charging.",
-+                key = ExtrasPrefs.CHARGED_ALERT,
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
-+            )
-+            val history = remember(refresh) { ExtrasManager.batteryHistory(context) }
-+            if (history.isEmpty()) {
-+                Text("Battery history will appear here as levels change.")
-+            } else {
-+                history.take(10).forEach { entry ->
-+                    Text(
-+                        DateFormat.getDateTimeInstance(
-+                            DateFormat.SHORT, DateFormat.SHORT
-+                        ).format(Date(entry.timeMs)) +
-+                            "  L ${entry.left?.let { "$it%" } ?: "-"}  " +
-+                            "R ${entry.right?.let { "$it%" } ?: "-"}  " +
-+                            "Case ${entry.case?.let { "$it%" } ?: "-"}",
-+                        style = MaterialTheme.typography.bodyMedium
-+                    )
-+                }
-+            }
-+
-+            if (history.size >= 2) {
-+                Text("Battery graph (L / R / Case)")
-+                val graphData = history.reversed()
-+                Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
-+                    fun drawSeries(values: List<Int?>, color: androidx.compose.ui.graphics.Color) {
-+                        val pts = values.mapIndexedNotNull { i, v ->
-+                            v?.let { androidx.compose.ui.geometry.Offset(
-+                                size.width * i / (values.size - 1).coerceAtLeast(1),
-+                                size.height * (1f - it / 100f)
-+                            ) }
-+                        }
-+                        for (i in 0 until pts.size - 1) {
-+                            drawLine(color, pts[i], pts[i + 1], strokeWidth = 3f)
-+                        }
-+                    }
-+                    drawSeries(graphData.map { it.left }, androidx.compose.ui.graphics.Color(0xFF4CAF50))
-+                    drawSeries(graphData.map { it.right }, androidx.compose.ui.graphics.Color(0xFF2196F3))
-+                    drawSeries(graphData.map { it.case }, androidx.compose.ui.graphics.Color(0xFFFF9800))
-+                }
-+                Text("Green left, blue right, orange case. Top = 100%, bottom = 0%, left = oldest, right = now.")
-+            }
-+
-+            SectionTitle("Place modes")
-+            Text("Save current location with a mode. When you arrive within 150 m, mode switches automatically.")
-+            val placePrefs = context.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE)
-+            var placeMode by remember(refresh) { mutableFloatStateOf(placePrefs.getInt("place_mode", 2).toFloat()) }
-+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-+                listOf("Off", "ANC", "Transparency", "Adaptive").forEachIndexed { index, label ->
-+                    val value = index + 1
-+                    if (placeMode.toInt() == value) {
-+                        Button(onClick = {}) { Text(label) }
-+                    } else {
-+                        OutlinedButton(onClick = {
-+                            placeMode = value.toFloat()
-+                            placePrefs.edit().putInt("place_mode", value).apply()
-+                        }) { Text(label) }
-+                    }
-+                }
-+            }
-+            var placeName by remember(refresh) { mutableStateOf("") }
-+            OutlinedTextField(
-+                value = placeName,
-+                onValueChange = { placeName = it },
-+                label = { Text("Place name (Home, Work, Gym)") },
-+                modifier = Modifier.fillMaxWidth()
-+            )
-+            OutlinedButton(onClick = {
-+                val lm = context.getSystemService(android.location.LocationManager::class.java)
-+                val loc = try {
-+                    lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
-+                        ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
-+                } catch (_: SecurityException) { null }
-+                if (loc != null) {
-+                    val name = placeName.ifBlank { "Place" }
-+                    val existing = placePrefs.getString("places", "") ?: ""
-+                    val entry = "$name|${loc.latitude}|${loc.longitude}|${placeMode.toInt()}"
-+                    placePrefs.edit()
-+                        .putString("places", if (existing.isBlank()) entry else "$existing;$entry")
-+                        .apply()
-+                    bump()
-+                }
-+            }) { Text("Save current place with this mode") }
-+            val places = (placePrefs.getString("places", "") ?: "")
-+                .split(";").filter { it.isNotBlank() }
-+            places.forEach { entry ->
-+                val parts = entry.split("|")
-+                if (parts.size == 4) {
-+                    Row(
-+                        modifier = Modifier.fillMaxWidth(),
-+                        horizontalArrangement = Arrangement.SpaceBetween,
-+                        verticalAlignment = Alignment.CenterVertically
-+                    ) {
-+                        Text(parts[0] + " — " + listOf("Off", "Noise Cancellation", "Transparency", "Adaptive")[(parts[3].toIntOrNull() ?: 2) - 1])
-+                        OutlinedButton(onClick = {
-+                            val remaining = places.filter { it != entry }.joinToString(";")
-+                            placePrefs.edit().putString("places", remaining).apply(); bump()
-+                        }) { Text("Remove") }
-+                    }
-+                }
-+            }
-+
-+            SectionTitle("Widget & conversation")
-+            ToggleRow(
-+                label = "Phone battery in widget",
-+                description = "Show phone battery as first ring.",
-+                key = "show_phone_battery_in_widget",
-+                default = true,
-+                refresh = refresh,
-+                onChanged = {
-+                    bump()
-+                    try {
-+                        context.startForegroundService(
-+                            Intent(context, me.kavishdevar.librepods.services.LibrePodsService::class.java)
-+                        )
-+                    } catch (_: Exception) {}
++                    now = System.currentTimeMillis()
 +                }
 +            )
-+            val deviceSettings by device.settings.collectAsState()
-+            Text("Conversation Awareness volume: ${deviceSettings.conversationAwarenessReducedVolume.toInt()}%")
-+            Slider(
-+                value = deviceSettings.conversationAwarenessReducedVolume,
-+                onValueChange = { v ->
-+                    device.updateSettings { it.copy(conversationAwarenessReducedVolume = v) }
-+                },
-+                valueRange = 0f..100f
++        }
++        StyledList(title = "Notifications") {
++            prefToggle(
++                ExtrasPrefs.LEFT_BEHIND, "Left-behind alert",
++                "Notify if they disconnect and do not reconnect within 45 seconds (except when put away).",
++                revision = revision
 +            )
-+            Text("How low music drops while you talk. Lower = quieter.")
-+            ToggleRow(
-+                label = "Single bud = Digital Assistant",
-+                description = "One bud in ear: long press opens assistant. Both in: your selected actions.",
-+                key = "single_bud_assistant",
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
++        }
++    }
++}
++
++/** A small navigation hub instead of one long screen containing unrelated settings. */
++@Composable
++fun ExtrasRoute(
++    navigateBack: (() -> Unit)?,
++    navigateToSection: (ExtraSection) -> Unit
++) {
++    ExtrasScaffold("Extras", navigateBack) {
++        StyledList(title = "Listening") {
++            styledListItem(
++                contentText = "Listening profiles & places",
++                supportingText = "App profiles, saved places and live translate",
++                orientation = StyledListItemOrientation.Vertical,
++                onClick = { navigateToSection(ExtraSection.LISTENING) }
 +            )
-+
-+            ToggleRow(
-+                label = "Name recognition",
-+                description = "Listen for 'Deep' and alert. Uses microphone, battery heavy.",
-+                key = "name_recognition",
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
++            styledListItem(
++                contentText = "Conversation & name recognition",
++                supportingText = "Conversation volume and name alerts",
++                orientation = StyledListItemOrientation.Vertical,
++                onClick = { navigateToSection(ExtraSection.AUDIO) }
 +            )
-+
-+            ToggleRow(
-+                label = "Sleep detection schedule",
-+                description = "Only on during hours below. Overrides Sleep Detection toggle.",
-+                key = "sleep_schedule",
-+                default = false,
-+                refresh = refresh,
-+                onChanged = { bump() }
++        }
++        StyledList(title = "AirPods") {
++            styledListItem(
++                contentText = "Battery alerts & history",
++                onClick = { navigateToSection(ExtraSection.BATTERY) }
 +            )
-+            val sleepPrefs = context.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE)
-+            var sleepStart by remember(refresh) { mutableFloatStateOf(sleepPrefs.getInt("sleep_start_hour", 23).toFloat()) }
-+            var sleepEnd by remember(refresh) { mutableFloatStateOf(sleepPrefs.getInt("sleep_end_hour", 7).toFloat()) }
-+            OutlinedButton(onClick = {
-+                android.app.TimePickerDialog(context, { _, hour, _ ->
-+                    sleepStart = hour.toFloat()
-+                    sleepPrefs.edit().putInt("sleep_start_hour", hour).apply()
-+                }, sleepStart.toInt(), 0, false).show()
-+            }, modifier = Modifier.fillMaxWidth()) {
-+                Text("On from: ${sleepStart.toInt()}:00")
-+            }
-+            OutlinedButton(onClick = {
-+                android.app.TimePickerDialog(context, { _, hour, _ ->
-+                    sleepEnd = hour.toFloat()
-+                    sleepPrefs.edit().putInt("sleep_end_hour", hour).apply()
-+                }, sleepEnd.toInt(), 0, false).show()
-+            }, modifier = Modifier.fillMaxWidth()) {
-+                Text("Off at: ${sleepEnd.toInt()}:00")
-+            }
-+
-+            SectionTitle("Custom stem actions")
-+            Text("Runs in addition to the normal press action. Long-press is the safest one to repurpose.")
-+            StemPressType.entries.forEach { type ->
-+                val key = ExtrasPrefs.stemActionKey(type)
-+                val current = remember(refresh) {
-+                    ExtraAction.fromName(ExtrasPrefs.string(context, key))
-+                }
-+                Row(
-+                    modifier = Modifier.fillMaxWidth(),
-+                    verticalAlignment = Alignment.CenterVertically,
-+                    horizontalArrangement = Arrangement.SpaceBetween
-+                ) {
-+                    Text(
-+                        when (type) {
-+                            StemPressType.SINGLE_PRESS -> "Single press"
-+                            StemPressType.DOUBLE_PRESS -> "Double press"
-+                            StemPressType.TRIPLE_PRESS -> "Triple press"
-+                            StemPressType.LONG_PRESS -> "Long press"
-+                        }
-+                    )
-+                    var menuOpen by remember(refresh, type) { mutableStateOf(false) }
-+                    androidx.compose.foundation.layout.Box {
-+                        OutlinedButton(onClick = { menuOpen = true }) {
-+                            Text(current.label + " \u25BE")
-+                        }
-+                        DropdownMenu(
-+                            expanded = menuOpen,
-+                            onDismissRequest = { menuOpen = false }
-+                        ) {
-+                            ExtraAction.entries.forEach { option ->
-+                                DropdownMenuItem(
-+                                    text = { Text(option.label) },
-+                                    onClick = {
-+                                        ExtrasPrefs.setString(context, key, option.name)
-+                                        menuOpen = false
-+                                        bump()
-+                                    }
-+                                )
-+                            }
-+                        }
-+                    }
-+                }
-+            }
-+
-+            Spacer(modifier = Modifier.height(bottomPadding))
++            styledListItem(
++                contentText = "Stem actions & assistant",
++                onClick = { navigateToSection(ExtraSection.STEM) }
++            )
++            styledListItem(
++                contentText = "Sleep detection schedule",
++                onClick = { navigateToSection(ExtraSection.SLEEP) }
++            )
 +        }
 +    }
 +}
 +
 +@Composable
-+private fun SectionTitle(text: String) {
-+    Spacer(modifier = Modifier.height(16.dp))
-+    Text(
-+        text.uppercase(),
-+        style = MaterialTheme.typography.labelLarge,
-+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-+    )
++fun ExtraSettingsRoute(device: AppleDevice?, section: ExtraSection, navigateBack: (() -> Unit)?) {
++    val title = when (section) {
++        ExtraSection.LISTENING -> "Listening profiles & places"
++        ExtraSection.BATTERY -> "Battery alerts & history"
++        ExtraSection.STEM -> "Stem actions & assistant"
++        ExtraSection.AUDIO -> "Conversation & name recognition"
++        ExtraSection.SLEEP -> "Sleep detection schedule"
++    }
++    val revision = rememberExtrasPreferencesRevision()
++    ExtrasScaffold(title, navigateBack) {
++        when (section) {
++            ExtraSection.LISTENING -> ListeningExtras(revision)
++            ExtraSection.BATTERY -> BatteryExtras(revision)
++            ExtraSection.STEM -> StemExtras(revision)
++            ExtraSection.AUDIO -> AudioExtras(device, revision)
++            ExtraSection.SLEEP -> SleepExtras(revision)
++        }
++    }
 +}
 +
 +@Composable
-+private fun ToggleRow(
-+    label: String,
-+    description: String,
-+    key: String,
-+    default: Boolean,
-+    refresh: Int,
-+    onChanged: () -> Unit
-+) {
++private fun ListeningExtras(revision: Int) {
 +    val context = LocalContext.current
-+    val checked = remember(refresh, key) { ExtrasPrefs.bool(context, key, default) }
-+    Row(
-+        modifier = Modifier
-+            .fillMaxWidth()
-+            .background(
-+                MaterialTheme.colorScheme.surfaceContainer,
-+                RoundedCornerShape(16.dp)
-+            )
-+            .padding(horizontal = 16.dp, vertical = 12.dp),
-+        verticalAlignment = Alignment.CenterVertically,
-+        horizontalArrangement = Arrangement.SpaceBetween
-+    ) {
-+        Column(modifier = Modifier.weight(1f)) {
-+            Text(label, style = MaterialTheme.typography.bodyLarge)
-+            Text(
-+                description,
-+                style = MaterialTheme.typography.bodyMedium,
-+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-+            )
++    StyledList(title = "Live translate", description = "Switches to Transparency and opens Google Translate. The previous mode returns when you leave.") {
++        styledListItem(contentText = "Start live translate", onClick = { ExtrasManager.launchTranslate(context) })
++    }
++    StyledList(title = "App profiles", description = "The LibrePods accessibility service detects which app is in front.") {
++        styledListItem(contentText = "Open accessibility settings", onClick = {
++            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++        })
++        prefToggle(ExtrasPrefs.PROFILE_NAVIGATION, "Navigation → Transparency", "Google Maps, Waze and similar.", revision = revision)
++        prefToggle(ExtrasPrefs.PROFILE_MEDIA, "Music & video → Noise Cancellation", "Spotify, YouTube, Netflix and similar.", revision = revision)
++        prefToggle(ExtrasPrefs.PROFILE_TRANSLATE, "Google Translate → Transparency", default = true, revision = revision)
++    }
++    PlaceSettings(revision)
++}
++
++@Composable
++private fun PlaceSettings(revision: Int) {
++    val context = LocalContext.current
++    val prefs = ExtrasPrefs.prefs(context)
++    val modeNames = listOf("Off", "Noise Cancellation", "Transparency", "Adaptive")
++    val mode = remember(revision) { prefs.getInt("place_mode", 2).coerceIn(1, 4) }
++    var name by remember { mutableStateOf("") }
++    var status by remember { mutableStateOf<String?>(null) }
++    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
++        status = if (it.values.any { granted -> granted }) "Location allowed. Save the current place when ready." else "Location permission is needed to save a place."
++    }
++    val places = remember(revision) {
++        prefs.getString("places", "").orEmpty().split(";").filter { entry ->
++            val parts = entry.split("|")
++            parts.size == 4 && parts[1].toDoubleOrNull() != null &&
++                parts[2].toDoubleOrNull() != null && (parts[3].toIntOrNull() ?: 0) in 1..4
 +        }
-+        Switch(
-+            checked = checked,
-+            onCheckedChange = {
-+                ExtrasPrefs.setBool(context, key, it)
-+                onChanged()
++    }
++    StyledList(title = "Place modes", description = "Automatically switch to the saved mode when you arrive within 150 metres.") {
++        if (places.isEmpty()) {
++            styledListItem(contentText = "No saved places yet")
++        } else {
++            places.forEach { entry ->
++                val parts = entry.split("|")
++                styledListItem(
++                    contentText = parts[0],
++                    supportingText = modeNames[parts[3].toInt() - 1],
++                    enabled = true,
++                    trailingContent = {
++                        TextButton(onClick = {
++                            val saved = prefs.getString("places", "").orEmpty().split(";").filter { it.isNotBlank() && it != entry }
++                            prefs.edit().putString("places", saved.joinToString(";")).apply()
++                        }) { Text("Remove") }
++                    }
++                )
++            }
++        }
++    }
++    StyledList(title = "Mode for new place") {
++        modeNames.forEachIndexed { i, label ->
++            styledListItem(contentText = label, selected = mode == i + 1, onClick = {
++                prefs.edit().putInt("place_mode", i + 1).apply()
++            })
++        }
++    }
++    StyledList(title = "Add a place") {
++        styledListItem(content = {
++            OutlinedTextField(
++                value = name,
++                onValueChange = { name = it },
++                label = { Text("Place name (Home, Work, Gym)") },
++                modifier = Modifier.fillMaxWidth(),
++                singleLine = true
++            )
++        }, enabled = true)
++        styledListItem(contentText = "Allow location", onClick = {
++            locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
++        })
++        styledListItem(contentText = "Save current place", onClick = {
++            val manager = context.getSystemService(LocationManager::class.java)
++            val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
++                .mapNotNull { provider -> runCatching { manager?.getLastKnownLocation(provider) }.getOrNull() }
++                .maxByOrNull { it.time }
++            if (loc == null) {
++                status = "No location available. Allow location and try again."
++            } else {
++                val cleanName = name.trim().replace('|', ' ').replace(';', ' ').ifBlank { "Place" }
++                val existing = prefs.getString("places", "").orEmpty()
++                val entry = "$cleanName|${loc.latitude}|${loc.longitude}|$mode"
++                prefs.edit().putString("places", if (existing.isBlank()) entry else "$existing;$entry").apply()
++                status = "Saved $cleanName."
++                name = ""
++            }
++        })
++        status?.let { styledListItem(contentText = it, orientation = StyledListItemOrientation.Vertical) }
++    }
++}
++
++@Composable
++private fun BatteryExtras(revision: Int) {
++    val context = LocalContext.current
++    val history = remember(revision) { ExtrasManager.batteryHistory(context) }
++    StyledList(title = "Notifications") {
++        prefToggle(ExtrasPrefs.LOW_BATTERY_ALERTS, "Low battery alerts", "At 20% and 10% for each bud and the case.", default = true, revision = revision)
++        prefToggle(ExtrasPrefs.CHARGED_ALERT, "Charged alert", "Notify at 95% while charging.", revision = revision)
++    }
++    StyledList(title = "Battery history") {
++        if (history.isEmpty()) {
++            styledListItem(contentText = "History appears as battery levels change.", orientation = StyledListItemOrientation.Vertical)
++        } else {
++            history.take(10).forEach { entry ->
++                styledListItem(
++                    contentText = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.timeMs)),
++                    supportingText = "L ${entry.left?.let { "$it%" } ?: "–"}   R ${entry.right?.let { "$it%" } ?: "–"}   Case ${entry.case?.let { "$it%" } ?: "–"}",
++                    orientation = StyledListItemOrientation.Vertical
++                )
++            }
++        }
++    }
++    if (history.size >= 2) {
++        StyledList(title = "Battery graph", description = "Green left, blue right, orange case. Oldest to newest.") {
++            styledListItem(content = {
++                val graphData = history.reversed()
++                Canvas(Modifier.fillMaxWidth().height(120.dp)) {
++                    fun drawSeries(values: List<Int?>, color: Color) {
++                        var previous: Offset? = null
++                        values.forEachIndexed { i, level ->
++                            if (level == null) previous = null else {
++                                val point = Offset(size.width * i / (values.size - 1).coerceAtLeast(1), size.height * (1f - level.coerceIn(0, 100) / 100f))
++                                previous?.let { drawLine(color, it, point, strokeWidth = 3.dp.toPx()) }
++                                previous = point
++                            }
++                        }
++                    }
++                    drawSeries(graphData.map { it.left }, Color(0xFF4CAF50))
++                    drawSeries(graphData.map { it.right }, Color(0xFF2196F3))
++                    drawSeries(graphData.map { it.case }, Color(0xFFFF9800))
++                }
++            })
++        }
++    }
++}
++
++@Composable
++private fun StemExtras(revision: Int) {
++    val context = LocalContext.current
++    StyledList(title = "Assistant") {
++        prefToggle("single_bud_assistant", "Single bud = Digital Assistant",
++            "When one bud is in your ear, long press opens the assistant. Both buds use your selected actions.",
++            revision = revision)
++    }
++    var editing by remember { mutableStateOf<StemPressType?>(null) }
++    StyledList(title = "Custom stem actions", description = "These run in addition to the normal stem action.") {
++        StemPressType.entries.forEach { type ->
++            val key = ExtrasPrefs.stemActionKey(type)
++            val action = remember(revision, type) { ExtraAction.fromName(ExtrasPrefs.string(context, key)) }
++            val label = when (type) {
++                StemPressType.SINGLE_PRESS -> "Single press"
++                StemPressType.DOUBLE_PRESS -> "Double press"
++                StemPressType.TRIPLE_PRESS -> "Triple press"
++                StemPressType.LONG_PRESS -> "Long press"
++            }
++            styledListItem(contentText = label, supportingText = action.label, onClick = { editing = type })
++        }
++    }
++    editing?.let { type ->
++        StyledList(title = "Choose action") {
++            val key = ExtrasPrefs.stemActionKey(type)
++            val current = remember(revision, type) { ExtraAction.fromName(ExtrasPrefs.string(context, key)) }
++            ExtraAction.entries.forEach { option ->
++                styledListItem(contentText = option.label, selected = current == option, onClick = {
++                    ExtrasPrefs.setString(context, key, option.name)
++                    editing = null
++                })
++            }
++        }
++    }
++}
++
++@Composable
++private fun AudioExtras(device: AppleDevice?, revision: Int) {
++    if (device != null) {
++        val settings by device.settings.collectAsState()
++        StyledSlider(
++            label = "Conversation Awareness volume (${settings.conversationAwarenessReducedVolume.toInt()}%)",
++            value = settings.conversationAwarenessReducedVolume.coerceIn(0f, 100f),
++            onValueChange = { v -> device.updateSettings { it.copy(conversationAwarenessReducedVolume = v) } },
++            valueRange = 0f..100f,
++            independent = true,
++            description = "How far music volume drops while you talk."
++        )
++    }
++    StyledList(title = "Name recognition") {
++        prefToggle("name_recognition", "Name recognition", "Listen for 'Deep' and alert. Uses the microphone and additional battery.", revision = revision)
++    }
++}
++
++@Composable
++private fun SleepExtras(revision: Int) {
++    val context = LocalContext.current
++    val prefs = ExtrasPrefs.prefs(context)
++    val start = remember(revision) { prefs.getInt("sleep_start_hour", 23).coerceIn(0, 23) }
++    val end = remember(revision) { prefs.getInt("sleep_end_hour", 7).coerceIn(0, 23) }
++    val enabled = remember(revision) { prefs.getBoolean("sleep_schedule", false) }
++    StyledList(title = "Schedule", description = "Only enable Sleep Detection during these hours. Overrides its normal toggle.") {
++        prefToggle("sleep_schedule", "Sleep detection schedule", revision = revision)
++        styledListItem(
++            contentText = "On from",
++            supportingText = "%02d:00".format(start),
++            enabled = enabled,
++            onClick = {
++                TimePickerDialog(context, { _, hour, _ -> prefs.edit().putInt("sleep_start_hour", hour).apply() }, start, 0, false).show()
++            }
++        )
++        styledListItem(
++            contentText = "Off at",
++            supportingText = "%02d:00".format(end),
++            enabled = enabled,
++            onClick = {
++                TimePickerDialog(context, { _, hour, _ -> prefs.edit().putInt("sleep_end_hour", hour).apply() }, end, 0, false).show()
 +            }
 +        )
 +    }
@@ -2870,7 +3707,7 @@ index 7b85037..cf1573b 100644
                      Text(
                          text = "Grant all",
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt
-index ff2bbdc..ea08f92 100644
+index ff2bbdc..0025c54 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt
 @@ -23,6 +23,8 @@ import android.net.Uri
@@ -2882,15 +3719,60 @@ index ff2bbdc..ea08f92 100644
  import androidx.compose.foundation.background
  import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Arrangement
-@@ -63,6 +65,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
+@@ -63,6 +65,10 @@ import com.kyant.backdrop.backdrops.layerBackdrop
  import com.kyant.backdrop.backdrops.rememberLayerBackdrop
  import dev.chrisbanes.haze.HazeInput
  import me.kavishdevar.librepods.BuildConfig
 +import me.kavishdevar.librepods.extras.SettingsBackup
++import me.kavishdevar.librepods.extras.ExtrasPrefs
++import me.kavishdevar.librepods.presentation.screens.apple.rememberExtrasPreferencesRevision
++import me.kavishdevar.librepods.services.LibrePodsService
  import me.kavishdevar.librepods.R
  import me.kavishdevar.librepods.presentation.components.common.AppInfoCard
  import me.kavishdevar.librepods.presentation.components.common.DeviceInfoCard
-@@ -364,6 +367,53 @@ fun AppSettingsScreen(
+@@ -100,6 +106,9 @@ fun AppSettingsScreen(
+     val context = LocalContext.current
+     val scrollState = rememberScrollState()
+     val state by viewModel.uiState.collectAsState()
++    val extrasRevision = rememberExtrasPreferencesRevision()
++    val showPhoneBattery = remember(extrasRevision) { ExtrasPrefs.bool(context, "show_phone_battery_in_widget", true) }
++    val unsupportedFeatures = remember(extrasRevision) { ExtrasPrefs.bool(context, ExtrasPrefs.UNSUPPORTED_FEATURES) }
+ 
+     val backdrop = rememberLayerBackdrop()
+ 
+@@ -236,6 +245,31 @@ fun AppSettingsScreen(
+ 
+             Spacer(modifier = Modifier.height(16.dp))
+ 
++            StyledList(title = "Widgets") {
++                styledToggle(
++                    label = "Phone battery in widget",
++                    description = "Show phone battery as the first battery ring.",
++                    checked = showPhoneBattery,
++                    onCheckedChange = {
++                        ExtrasPrefs.setBool(context, "show_phone_battery_in_widget", it)
++                        runCatching { context.startForegroundService(Intent(context, LibrePodsService::class.java)) }
++                    }
++                )
++            }
++
++            Spacer(modifier = Modifier.height(16.dp))
++
++            StyledList(title = "Compatibility") {
++                styledToggle(
++                    label = "Enable unsupported features",
++                    description = "Noise control, press-and-hold, heart rate and recorder on devices below Android 17. May freeze the app (S21). Restart app after changing.",
++                    checked = unsupportedFeatures,
++                    onCheckedChange = { ExtrasPrefs.setBool(context, ExtrasPrefs.UNSUPPORTED_FEATURES, it) }
++                )
++            }
++
++            Spacer(modifier = Modifier.height(16.dp))
++
+             StyledList(
+                 title = stringResource(R.string.advanced_options),
+                 description = stringResource(R.string.do_not_change)
+@@ -364,6 +398,53 @@ fun AppSettingsScreen(
  
              Spacer(modifier = Modifier.height(16.dp))
  
@@ -3052,7 +3934,7 @@ index 9116b85..7851f98 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
-index d78be15..6a2864c 100644
+index d78be15..72af406 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 @@ -55,7 +55,7 @@ fun IslandExpandedCustomizeRoute(
@@ -3064,7 +3946,13 @@ index d78be15..6a2864c 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -89,7 +89,7 @@ fun IslandExpandedCustomizeRoute(
+@@ -85,11 +85,12 @@ fun IslandExpandedCustomizeRoute(
+         showIsland = {
+             islandWindow.show(
+                 forcedState = IslandState.EXPANDED,
+-                keepOpen = true
++                keepOpen = true,
++                forceControls = true
              )
          },
          hideIsland = {
@@ -3073,7 +3961,7 @@ index d78be15..6a2864c 100644
          }
      )
  }
-@@ -166,7 +166,7 @@ fun IslandExpandedSettingsScreen(
+@@ -166,7 +167,7 @@ fun IslandExpandedSettingsScreen(
                  // show color picker for custom color
  
                  StyledSlider(
@@ -3082,7 +3970,7 @@ index d78be15..6a2864c 100644
                      value = islandSettings.expandedBackgroundAlpha,
                      onValueChange = {
                          updateIslandSettings(
-@@ -293,7 +293,7 @@ fun IslandExpandedSettingsScreen(
+@@ -293,7 +294,7 @@ fun IslandExpandedSettingsScreen(
                  }
  
                  StyledSlider(
@@ -3091,7 +3979,7 @@ index d78be15..6a2864c 100644
                      value = islandSettings.fontSize,
                      onValueChange = {
                          updateIslandSettings(
-@@ -308,7 +308,7 @@ fun IslandExpandedSettingsScreen(
+@@ -308,7 +309,7 @@ fun IslandExpandedSettingsScreen(
                  )
  
                  StyledSlider(
@@ -3100,7 +3988,7 @@ index d78be15..6a2864c 100644
                      value = islandSettings.expandedBorderWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -322,7 +322,7 @@ fun IslandExpandedSettingsScreen(
+@@ -322,7 +323,7 @@ fun IslandExpandedSettingsScreen(
                  )
  
                  StyledSlider(
@@ -3110,10 +3998,18 @@ index d78be15..6a2864c 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-index 0310ee8..13d0019 100644
+index 0310ee8..e239c44 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedSizeAndPositionScreen.kt
-@@ -52,7 +52,7 @@ fun IslandExpandedSizeAndPositionRoute(
+@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.Preview
+@@ -52,7 +53,7 @@ fun IslandExpandedSizeAndPositionRoute(
  
      val previousState = islandWindow.islandState
  
@@ -3122,7 +4018,13 @@ index 0310ee8..13d0019 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -86,7 +86,7 @@ fun IslandExpandedSizeAndPositionRoute(
+@@ -82,11 +83,12 @@ fun IslandExpandedSizeAndPositionRoute(
+         showIsland = {
+             islandWindow.show(
+                 forcedState = IslandState.EXPANDED,
+-                keepOpen = true
++                keepOpen = true,
++                forceControls = true
              )
          },
          hideIsland = {
@@ -3131,7 +4033,19 @@ index 0310ee8..13d0019 100644
          }
      )
  }
-@@ -125,7 +125,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -107,6 +109,11 @@ fun IslandExpandedSizeAndPositionScreen(
+     val containerSize = LocalWindowInfo.current.containerSize
+     val screenWidth = containerSize.width
+     val screenHeight = containerSize.height
++    val density = LocalDensity.current
++    val minHeaderHeight = with(density) { 48.dp.toPx() }
++    val minControlsHeight = islandSettings.expandedHeight.coerceAtLeast(minHeaderHeight) +
++        with(density) { (islandSettings.listeningModeButtonHeight.coerceIn(32f, 72f).dp + 24.dp).toPx() }
++    val maxControlsHeight = maxOf(screenHeight / 3f, minControlsHeight + 1f)
+ 
+     StyledScaffold(
+         title = stringResource(R.string.size_and_position),
+@@ -125,7 +132,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  verticalArrangement = Arrangement.spacedBy(16.dp)
              ) {
                  StyledSlider(
@@ -3140,7 +4054,7 @@ index 0310ee8..13d0019 100644
                      value = islandSettings.offsetX,
                      onValueChange = {
                          updateIslandSettings(
-@@ -140,7 +140,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -140,7 +147,7 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
@@ -3149,37 +4063,52 @@ index 0310ee8..13d0019 100644
                      value = islandSettings.offsetY,
                      onValueChange = {
                          updateIslandSettings(
-@@ -155,7 +155,7 @@ fun IslandExpandedSizeAndPositionScreen(
+@@ -155,8 +162,8 @@ fun IslandExpandedSizeAndPositionScreen(
                  )
  
                  StyledSlider(
 -                    label = stringResource(R.string.height) + if (debugMode) " (${islandSettings.expandedHeight})" else "",
-+                    label = stringResource(R.string.height) + " (${islandSettings.expandedHeight.toInt()})",
-                     value = islandSettings.expandedHeight,
+-                    value = islandSettings.expandedHeight,
++                    label = stringResource(R.string.height) + " (${islandSettings.expandedHeight.coerceAtLeast(minHeaderHeight).toInt()})",
++                    value = islandSettings.expandedHeight.coerceIn(minHeaderHeight, maxOf(minHeaderHeight + 1f, screenHeight / 4f)),
                      onValueChange = {
                          updateIslandSettings(
-@@ -169,7 +169,7 @@ fun IslandExpandedSizeAndPositionScreen(
+                             islandSettings.copy(
+@@ -164,13 +171,13 @@ fun IslandExpandedSizeAndPositionScreen(
+                             )
+                         )
+                     },
+-                    valueRange = 0f..(screenHeight / 4f),
++                    valueRange = minHeaderHeight..maxOf(minHeaderHeight + 1f, screenHeight / 4f),
+                     independent = true
                  )
  
                  StyledSlider(
 -                    label = stringResource(R.string.width) + if (debugMode) " (${islandSettings.expandedWidth})" else "",
+-                    value = islandSettings.expandedWidth,
 +                    label = stringResource(R.string.width) + " (${islandSettings.expandedWidth.toInt()})",
-                     value = islandSettings.expandedWidth,
++                    value = islandSettings.expandedWidth.coerceIn(minOf(320f, screenWidth.toFloat()), screenWidth.toFloat()),
                      onValueChange = {
                          updateIslandSettings(
-@@ -182,6 +182,42 @@ fun IslandExpandedSizeAndPositionScreen(
-                     independent = true
-                 )
- 
+                             islandSettings.copy(
+@@ -178,7 +185,59 @@ fun IslandExpandedSizeAndPositionScreen(
+                             )
+                         )
+                     },
+-                    valueRange = 0f..screenWidth.toFloat(),
++                    valueRange = minOf(320f, screenWidth.toFloat())..screenWidth.toFloat(),
++                    independent = true
++                )
++
 +                StyledSlider(
-+                    label = "Height with controls (${islandSettings.controlsExpandedHeight.toInt()})",
-+                    value = islandSettings.controlsExpandedHeight,
++                    label = "Height with controls (${islandSettings.controlsExpandedHeight.coerceAtLeast(minControlsHeight).toInt()})",
++                    value = islandSettings.controlsExpandedHeight.coerceIn(minControlsHeight, maxControlsHeight),
 +                    onValueChange = {
 +                        updateIslandSettings(
 +                            islandSettings.copy(controlsExpandedHeight = it)
 +                        )
 +                    },
-+                    valueRange = 0f..(screenHeight / 3f),
++                    valueRange = minControlsHeight..maxControlsHeight,
 +                    independent = true
 +                )
 +
@@ -3207,9 +4136,22 @@ index 0310ee8..13d0019 100644
 +                    independent = true
 +                )
 +
-                 StyledButton(
-                     modifier = Modifier.fillMaxWidth(),
-                     onClick = { resetSettings() },
++                StyledSlider(
++                    label = "Control bar side padding (${islandSettings.modeControlHorizontalInset.toInt()} dp)",
++                    value = islandSettings.modeControlHorizontalInset,
++                    onValueChange = { updateIslandSettings(islandSettings.copy(modeControlHorizontalInset = it)) },
++                    valueRange = 2f..32f,
++                    independent = true
++                )
++
++                StyledSlider(
++                    label = "Blue selection padding (${islandSettings.modeSelectionInset.toInt()} dp)",
++                    value = islandSettings.modeSelectionInset,
++                    onValueChange = { updateIslandSettings(islandSettings.copy(modeSelectionInset = it)) },
++                    valueRange = 0f..8f,
+                     independent = true
+                 )
+ 
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
 index d848ea4..152ea65 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
@@ -6310,7 +7252,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..4a71902 100644
+index f068de3..6e87fc1 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -6318,4 +7260,4 @@ index f068de3..4a71902 100644
  patch=0
  stage=alpha
 -build=4
-+build=72
++build=73
