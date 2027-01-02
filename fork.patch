@@ -1342,87 +1342,60 @@ index b33706f..74f6059 100644
                  is AppleDevice -> Screen.AppleScreen(connectedDevice.macAddress)
              }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt
-index 52d1319..cbaa003 100644
+index 52d1319..61dee03 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/RenderScreenContent.kt
-@@ -24,6 +24,9 @@ import me.kavishdevar.librepods.presentation.screens.apple.AppleSettingsRoute
+@@ -24,6 +24,7 @@ import me.kavishdevar.librepods.presentation.screens.apple.AppleSettingsRoute
  import me.kavishdevar.librepods.presentation.screens.apple.CallControlScreen
  import me.kavishdevar.librepods.presentation.screens.apple.DebugRoute
  import me.kavishdevar.librepods.presentation.screens.apple.EqualizerRoute
 +import me.kavishdevar.librepods.presentation.screens.apple.ExtrasRoute
-+import me.kavishdevar.librepods.presentation.screens.apple.FinderRoute
-+import me.kavishdevar.librepods.presentation.screens.apple.ExtraSettingsRoute
  import me.kavishdevar.librepods.presentation.screens.apple.HeadTrackingScreen
  import me.kavishdevar.librepods.presentation.screens.apple.HearingAidAdjustmentsScreen
  import me.kavishdevar.librepods.presentation.screens.apple.HearingAidScreen
-@@ -113,6 +116,7 @@ fun RenderScreenContent(
-             DeviceListScreen(
-                 devices = devices,
-                 navigateToAppSettings = { navigate(Screen.AppSettings) },
-+                navigateToFinder = { navigate(Screen.Finder(it)) },
-                 navigateToDevice = { macAddress ->
-                     when (devices[macAddress]) {
-                         is AppleDevice -> navigate(Screen.AppleScreen(macAddress))
-@@ -158,7 +162,10 @@ fun RenderScreenContent(
+@@ -158,7 +159,8 @@ fun RenderScreenContent(
                  navigateToHeartRateScreen = { navigate(Screen.HeartRate(screen.macAddress)) },
                  navigateToDebugScreen = { navigate(Screen.Debug(screen.macAddress)) },
                  navigateToOverlaySettings = { navigate(Screen.OverlaySettings(screen.macAddress)) },
 -                navigateToProxConnectSettings = { navigate(Screen.ProxConnectSettings(screen.macAddress)) }
 +                navigateToProxConnectSettings = { navigate(Screen.ProxConnectSettings(screen.macAddress)) },
-+                navigateToExtras = { navigate(Screen.Extras(screen.macAddress)) },
-+                navigateToFinder = { navigate(Screen.Finder(screen.macAddress)) },
-+                navigateToExtraSection = { navigate(Screen.ExtraSettings(screen.macAddress, it)) }
++                navigateToExtras = { navigate(Screen.Extras(screen.macAddress)) }
              )
          }
  
-@@ -409,6 +416,21 @@ fun RenderScreenContent(
+@@ -409,6 +411,14 @@ fun RenderScreenContent(
              )
          }
  
-+        is Screen.Finder -> {
-+            FinderRoute(screen.macAddress, devices[screen.macAddress] as? AppleDevice, navigateBack)
-+        }
-+
 +        is Screen.Extras -> {
++            val device = devices[screen.macAddress] as? AppleDevice ?: return
 +            ExtrasRoute(
-+                navigateBack = navigateBack,
-+                navigateToSection = { navigate(Screen.ExtraSettings(screen.macAddress, it)) }
++                device = device,
++                navigateBack = navigateBack
 +            )
-+        }
-+
-+        is Screen.ExtraSettings -> {
-+            ExtraSettingsRoute(devices[screen.macAddress] as? AppleDevice, screen.section, navigateBack)
 +        }
 +
          is Screen.Debug -> {
              val device = devices[screen.macAddress] as? AppleDevice ?: return
              val factory = createAppleViewModelFactory(device, appDataRepository, recordingRepository, heartRateRepository)
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt
-index a9c2602..fb32ade 100644
+index a9c2602..d018720 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/navigation/Screen.kt
-@@ -165,8 +165,21 @@ sealed interface Screen: NavKey {
+@@ -165,6 +165,13 @@ sealed interface Screen: NavKey {
      data class ProxConnectSettings(
          override val macAddress: MacAddress
      ): DeviceScreen
 +
-+    // Plain screens stay available if the AirPods disconnect.
++    // Fork: plain Screen (not DeviceScreen) so the finder stays open
++    // after the AirPods disconnect.
 +    @Serializable
-+    data class Finder(val macAddress: MacAddress): Screen
-+
-+    @Serializable
-+    data class Extras(val macAddress: MacAddress): Screen
-+
-+    @Serializable
-+    data class ExtraSettings(val macAddress: MacAddress, val section: ExtraSection): Screen
++    data class Extras(
++        val macAddress: MacAddress
++    ): Screen
  }
  
-+@Serializable
-+enum class ExtraSection { LISTENING, BATTERY, STEM, AUDIO, SLEEP }
-+
  @Serializable
- sealed interface DeviceScreen : Screen {
-     val macAddress: MacAddress
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 index 16758cd..d41f5fd 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
@@ -2780,32 +2753,10 @@ index f6fae27..f75363a 100644
  
      private fun cleanupAndRemoveView() {
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
-index 2f67d6a..3fa1617 100644
+index 2f67d6a..9788157 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/DeviceListScreen.kt
-@@ -89,6 +89,7 @@ import kotlin.time.Duration.Companion.milliseconds
- fun DeviceListScreen(
-     devices: Map<MacAddress, Device<*, *, *>>,
-     navigateToAppSettings: () -> Unit,
-+    navigateToFinder: (MacAddress) -> Unit,
-     navigateToDevice: (MacAddress) -> Unit,
-     navigateToHeartRateScreen: (MacAddress) -> Unit
- ) {
-@@ -499,6 +500,13 @@ fun DeviceListScreen(
-                         orientation = StyledListItemOrientation.Vertical
-                     )
- 
-+                    if (device is AppleDevice) {
-+                        StyledListItem(
-+                            contentText = "Finder",
-+                            onClick = { navigateToFinder(macAddress) }
-+                        )
-+                    }
-+
-                     if (connectionState == ConnectionState.CONNECTED) {
-                         when (deviceState) {
-                             is AppleState -> {
-@@ -516,8 +524,8 @@ fun DeviceListScreen(
+@@ -516,8 +516,8 @@ fun DeviceListScreen(
                                                  content = {
                                                      NoiseControlSettings(
                                                          modifier = Modifier.padding(vertical = 8.dp).height(64.dp),
@@ -2816,7 +2767,7 @@ index 2f67d6a..3fa1617 100644
                                                          onNoiseControlModeChanged = { newMode ->
                                                              CoroutineScope(Dispatchers.IO).launch {
                                                                  (device as AppleDevice).setControlCommand(
-@@ -526,7 +534,7 @@ fun DeviceListScreen(
+@@ -526,7 +526,7 @@ fun DeviceListScreen(
                                                                  )
                                                              }
                                                          },
@@ -2900,7 +2851,7 @@ index 18b3666..7da9504 100644
                  startImageVector = LocalIcons.current.SpeakerMin,
                  endImageVector = LocalIcons.current.SpeakerMax,
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
-index 99f98e2..6147344 100644
+index 99f98e2..631934e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/AppleSettingsScreen.kt
 @@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
@@ -2911,53 +2862,37 @@ index 99f98e2..6147344 100644
  import me.kavishdevar.librepods.R
  import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
  import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
-@@ -78,6 +79,9 @@ import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettin
- import me.kavishdevar.librepods.presentation.components.apple.PressAndHoldSettings
- import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
- import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
-+import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-+import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-+import me.kavishdevar.librepods.presentation.navigation.ExtraSection
- import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
- import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
- import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
-@@ -111,7 +115,10 @@ fun AppleSettingsRoute(
+@@ -111,7 +112,8 @@ fun AppleSettingsRoute(
      navigateToDebugScreen: () -> Unit,
      navigateToHeartRateScreen: () -> Unit,
      navigateToOverlaySettings: () -> Unit,
 -    navigateToProxConnectSettings: () -> Unit
 +    navigateToProxConnectSettings: () -> Unit,
-+    navigateToExtras: () -> Unit,
-+    navigateToFinder: () -> Unit = {},
-+    navigateToExtraSection: (ExtraSection) -> Unit = {}
++    navigateToExtras: () -> Unit
  ) {
      val uiState by viewModel.uiState.collectAsState()
  
-@@ -147,7 +154,10 @@ fun AppleSettingsRoute(
+@@ -147,7 +149,8 @@ fun AppleSettingsRoute(
          navigateToHeartRateScreen = navigateToHeartRateScreen,
          navigateToDebugScreen = navigateToDebugScreen,
          navigateToOverlaySettings = navigateToOverlaySettings,
 -        navigateToProxConnectSettings = navigateToProxConnectSettings
 +        navigateToProxConnectSettings = navigateToProxConnectSettings,
-+        navigateToExtras = navigateToExtras,
-+        navigateToFinder = navigateToFinder,
-+        navigateToExtraSection = navigateToExtraSection
++        navigateToExtras = navigateToExtras
      )
  }
  
-@@ -187,7 +197,10 @@ fun AppleSettingsScreen(
+@@ -187,7 +190,8 @@ fun AppleSettingsScreen(
      navigateToHeartRateScreen: () -> Unit,
      navigateToDebugScreen: () -> Unit,
      navigateToOverlaySettings: () -> Unit,
 -    navigateToProxConnectSettings: () -> Unit
 +    navigateToProxConnectSettings: () -> Unit,
-+    navigateToExtras: () -> Unit,
-+    navigateToFinder: () -> Unit = {},
-+    navigateToExtraSection: (ExtraSection) -> Unit = {}
++    navigateToExtras: () -> Unit
  ) {
      val state = uiState.state
      val settings = uiState.settings
-@@ -240,6 +253,9 @@ fun AppleSettingsScreen(
+@@ -240,6 +244,9 @@ fun AppleSettingsScreen(
              }
          }
  
@@ -2967,21 +2902,7 @@ index 99f98e2..6147344 100644
          LazyColumn(
              modifier = Modifier.padding(horizontal = 16.dp),
              horizontalAlignment = Alignment.CenterHorizontally
-@@ -255,6 +271,13 @@ fun AppleSettingsScreen(
-                 )
-             }
- 
-+            item(key = "battery_extras") {
-+                StyledListItem(
-+                    contentText = "Battery alerts & history",
-+                    onClick = { navigateToExtraSection(ExtraSection.BATTERY) }
-+                )
-+            }
-+
-             item(key = "spacer_name") { Spacer(modifier = Modifier.height(16.dp)) }
-             item(key = "name") {
-                 StyledListItem(
-@@ -267,7 +290,7 @@ fun AppleSettingsScreen(
+@@ -267,7 +274,7 @@ fun AppleSettingsScreen(
              val hasHearingAidCapability = baseCapabilities.contains(BaseCapability.HEARING_AID)
              val hasPPECapability = baseCapabilities.contains(BaseCapability.PPE)
  
@@ -2990,7 +2911,7 @@ index 99f98e2..6147344 100644
                  if (hasPPECapability || uiState.vendorIdHook) {
                      item(key = "spacer_hearing_health") {
                          Spacer(modifier = Modifier.height(24.dp))
-@@ -284,7 +307,7 @@ fun AppleSettingsScreen(
+@@ -284,7 +291,7 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -2999,7 +2920,7 @@ index 99f98e2..6147344 100644
                  item(key = "spacer_noise") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -310,7 +333,7 @@ fun AppleSettingsScreen(
+@@ -310,7 +317,7 @@ fun AppleSettingsScreen(
                  if (baseCapabilities.contains(BaseCapability.ADAPTIVE_AUDIO)) {
                      item(key = "adaptive_strength") {
                          AnimatedVisibility(
@@ -3008,7 +2929,7 @@ index 99f98e2..6147344 100644
                              enter = remember {
                                  fadeIn() + slideInVertically()
                              },
-@@ -328,6 +351,7 @@ fun AppleSettingsScreen(
+@@ -328,6 +335,7 @@ fun AppleSettingsScreen(
  
                              LaunchedEffect(sliderValue) {
                                  snapshotFlow { sliderValue.floatValue }
@@ -3016,26 +2937,16 @@ index 99f98e2..6147344 100644
                                      .debounce(100.milliseconds)
                                      .collect { value ->
                                          setControlCommandInt(
-@@ -355,7 +379,17 @@ fun AppleSettingsScreen(
+@@ -355,7 +363,7 @@ fun AppleSettingsScreen(
                  }
              }
  
 -            if (metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8) {
-+            item(key = "listening_extras") {
-+                Spacer(Modifier.height(16.dp))
-+                StyledListItem(
-+                    contentText = "Listening profiles & places",
-+                    supportingText = "Live translate and automatic listening modes",
-+                    orientation = StyledListItemOrientation.Vertical,
-+                    onClick = { navigateToExtraSection(ExtraSection.LISTENING) }
-+                )
-+            }
-+
 +            if ((android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled) && metadata.version3.isNotBlank() && (metadata.version3.first().digitToIntOrNull() ?: 0) >= 8) {
                  item(key = "spacer_recording") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -369,7 +403,7 @@ fun AppleSettingsScreen(
+@@ -369,7 +377,7 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -3044,7 +2955,7 @@ index 99f98e2..6147344 100644
                  val showAlertDisabledMessage = state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
                  item(key = "spacer_heart_rate") {
                      Spacer(modifier = Modifier.height(16.dp))
-@@ -384,7 +418,17 @@ fun AppleSettingsScreen(
+@@ -384,7 +392,19 @@ fun AppleSettingsScreen(
                  }
              }
  
@@ -3053,30 +2964,19 @@ index 99f98e2..6147344 100644
 +                Spacer(modifier = Modifier.height(16.dp))
 +            }
 +            item(key = "extras") {
-+                StyledList(title = "Additional features") {
-+                    styledListItem(contentText = "Finder", onClick = navigateToFinder)
-+                    styledListItem(contentText = "Extras", onClick = navigateToExtras)
-+                }
++                StyledListItem(
++                    contentText = "Finder & extras",
++                    supportingText = "Last-seen, proximity, ring, left-behind, translate, profiles, battery alerts",
++                    onClick = navigateToExtras,
++                    orientation = StyledListItemOrientation.Vertical
++                )
 +            }
 +
 +            if (baseCapabilities.contains(BaseCapability.STEM_CONFIG) && (android.os.Build.VERSION.SDK_INT >= 37 || unsupportedEnabled)) {
                  item(key = "spacer_press_hold") {
                      Spacer(modifier = Modifier.height(16.dp))
                  }
-@@ -398,6 +442,12 @@ fun AppleSettingsScreen(
-                 }
-             }
- 
-+            item(key = "stem_extras") {
-+                Spacer(Modifier.height(16.dp))
-+                StyledListItem(contentText = "Stem actions & assistant",
-+                    onClick = { navigateToExtraSection(ExtraSection.STEM) })
-+            }
-+
-             item(key = "spacer_call") {
-                 Spacer(modifier = Modifier.height(16.dp))
-             }
-@@ -461,7 +511,7 @@ fun AppleSettingsScreen(
+@@ -461,7 +481,7 @@ fun AppleSettingsScreen(
                      adaptiveVolumeCapability = adaptiveVolumeCapability,
                      conversationAwarenessCapability = conversationAwarenessCapability,
                      loudSoundReductionCapability = loudSoundReductionCapability,
@@ -3085,16 +2985,7 @@ index 99f98e2..6147344 100644
                      adaptiveVolumeChecked = adaptiveVolumeChecked,
                      onAdaptiveVolumeCheckedChange = { checked ->
                          setControlCommandBoolean(
-@@ -489,10 +539,16 @@ fun AppleSettingsScreen(
-                 )
-             }
- 
-+            item(key = "audio_extras") {
-+                Spacer(Modifier.height(16.dp))
-+                StyledListItem(contentText = "Conversation & name recognition",
-+                    onClick = { navigateToExtraSection(ExtraSection.AUDIO) })
-+            }
-+
+@@ -492,7 +512,7 @@ fun AppleSettingsScreen(
              item(key = "spacer_connection") { Spacer(modifier = Modifier.height(16.dp)) }
              item(key = "connection") {
                  ConnectionSettings(
@@ -3103,7 +2994,7 @@ index 99f98e2..6147344 100644
                      onAutomaticEarDetectionChanged = { enabled -> setControlCommandBoolean(ControlCommandIdentifier.EAR_DETECTION_CONFIG, enabled); updateSettings { it.copy(earDetectionEnabled = enabled) } },
                      automaticConnectionEnabled = state.controlStates[ControlCommandIdentifier.SMART_ROUTING_MODE]?.getOrNull(0) == 0x01.toByte(),
                      onAutomaticConnectionChanged = { setControlCommandBoolean(ControlCommandIdentifier.SMART_ROUTING_MODE, it) },
-@@ -525,15 +581,28 @@ fun AppleSettingsScreen(
+@@ -525,10 +545,15 @@ fun AppleSettingsScreen(
                  item(key = "spacer_sleep") { Spacer(modifier = Modifier.height(16.dp)) }
                  item(key = "sleep_detection") {
                      val id = ControlCommandIdentifier.SLEEP_DETECTION_CONFIG
@@ -3120,20 +3011,7 @@ index 99f98e2..6147344 100644
                          enabled = uiState.isPremium
                      )
                  }
-             }
- 
-+            if (baseCapabilities.contains(BaseCapability.SLEEP_DETECTION)) {
-+                item(key = "sleep_extras") {
-+                    Spacer(Modifier.height(8.dp))
-+                    StyledListItem(contentText = "Sleep detection schedule",
-+                        onClick = { navigateToExtraSection(ExtraSection.SLEEP) })
-+                }
-+            }
-+
-             if (baseCapabilities.contains(BaseCapability.HEAD_GESTURES)) {
-                 item(key = "spacer_head_tracking") { Spacer(modifier = Modifier.height(16.dp)) }
-                 item(key = "head_tracking") {
-@@ -562,7 +631,7 @@ fun AppleSettingsScreen(
+@@ -562,7 +587,7 @@ fun AppleSettingsScreen(
                  )
              }
  
@@ -3142,7 +3020,7 @@ index 99f98e2..6147344 100644
                  item(key = "spacer_off_listening") { Spacer(modifier = Modifier.height(16.dp)) }
                  item(key = "off_listening") {
                      val id = ControlCommandIdentifier.ALLOW_OFF_OPTION
-@@ -674,7 +743,8 @@ fun AppleSettingsScreenPreviewApple() {
+@@ -674,7 +699,8 @@ fun AppleSettingsScreenPreviewApple() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -3152,7 +3030,7 @@ index 99f98e2..6147344 100644
          )
      }
  }
-@@ -715,7 +785,8 @@ fun AppleSettingsScreenPreviewMaterial() {
+@@ -715,7 +741,8 @@ fun AppleSettingsScreenPreviewMaterial() {
              navigateToHeartRateScreen = {},
              navigateToDebugScreen = {},
              navigateToOverlaySettings = {},
@@ -3199,52 +3077,50 @@ index 4b246a1..6967a59 100644
                          val low =
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
 new file mode 100644
-index 0000000..555cefc
+index 0000000..038a1a7
 --- /dev/null
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/apple/ExtrasScreen.kt
-@@ -0,0 +1,493 @@
+@@ -0,0 +1,497 @@
 +package me.kavishdevar.librepods.presentation.screens.apple
 +
 +import android.Manifest
-+import android.app.TimePickerDialog
 +import android.content.Intent
-+import android.content.SharedPreferences
-+import android.content.pm.PackageManager
-+import android.location.LocationManager
 +import android.provider.Settings
 +import androidx.activity.compose.rememberLauncherForActivityResult
 +import androidx.activity.result.contract.ActivityResultContracts
 +import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.background
++import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.Spacer
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.height
 +import androidx.compose.foundation.layout.padding
 +import androidx.compose.foundation.rememberScrollState
 +import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Button
++import androidx.compose.material3.DropdownMenu
++import androidx.compose.material3.DropdownMenuItem
 +import androidx.compose.material3.LinearProgressIndicator
 +import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.OutlinedButton
 +import androidx.compose.material3.OutlinedTextField
++import androidx.compose.material3.Slider
++import androidx.compose.material3.Switch
 +import androidx.compose.material3.Text
-+import androidx.compose.material3.TextButton
 +import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.DisposableEffect
-+import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.collectAsState
 +import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableIntStateOf
-+import androidx.compose.runtime.mutableLongStateOf
 +import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.mutableFloatStateOf
 +import androidx.compose.runtime.remember
 +import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.unit.dp
-+import kotlinx.coroutines.delay
-+import me.kavishdevar.librepods.core.bluetooth.MacAddress
 +import me.kavishdevar.librepods.core.bluetooth.ble.BLEManager
 +import me.kavishdevar.librepods.core.data.StemPressType
 +import me.kavishdevar.librepods.core.devices.AppleDevice
@@ -3252,446 +3128,452 @@ index 0000000..555cefc
 +import me.kavishdevar.librepods.extras.ExtraAction
 +import me.kavishdevar.librepods.extras.ExtrasManager
 +import me.kavishdevar.librepods.extras.ExtrasPrefs
-+import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
-+import me.kavishdevar.librepods.presentation.components.primitives.StyledListScope
 +import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
-+import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
-+import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-+import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
-+import me.kavishdevar.librepods.presentation.navigation.ExtraSection
 +import java.text.DateFormat
 +import java.util.Date
 +
-+/** All fork preferences keep their existing keys. Listen for changes from
-+ * the service and other screens, so the cards also refresh while open. */
++/**
++ * Fork screen: finder (last-seen, proximity, ring, left-behind), translate
++ * mode, per-app listening profiles, battery alerts/history and custom
++ * stem-press actions. All no-root.
++ */
 +@Composable
-+fun rememberExtrasPreferencesRevision(): Int {
-+    val context = LocalContext.current
-+    var revision by remember(context) { mutableIntStateOf(0) }
-+    DisposableEffect(context) {
-+        val prefs = ExtrasPrefs.prefs(context)
-+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
-+        prefs.registerOnSharedPreferenceChangeListener(listener)
-+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-+    }
-+    return revision
-+}
-+
-+@Composable
-+private fun StyledListScope.prefToggle(
-+    key: String,
-+    label: String,
-+    description: String? = null,
-+    default: Boolean = false,
-+    revision: Int
++fun ExtrasRoute(
++    device: AppleDevice,
++    navigateBack: (() -> Unit)?
 +) {
 +    val context = LocalContext.current
-+    val checked = remember(revision, key) { ExtrasPrefs.bool(context, key, default) }
-+    styledToggle(
-+        label = label,
-+        description = description,
-+        checked = checked,
-+        onCheckedChange = { ExtrasPrefs.setBool(context, key, it) }
-+    )
-+}
-+
-+@Composable
-+private fun ExtrasScaffold(
-+    title: String,
-+    navigateBack: (() -> Unit)?,
-+    content: @Composable () -> Unit
-+) {
-+    StyledScaffold(title = title, navigateBack = navigateBack) { topPadding, bottomPadding ->
-+        Column(
-+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
-+            verticalArrangement = Arrangement.spacedBy(16.dp)
-+        ) {
-+            Spacer(Modifier.height(topPadding))
-+            content()
-+            Spacer(Modifier.height(bottomPadding))
-+        }
-+    }
-+}
-+
-+/** Finder is deliberately independent of the connected-device screens. */
-+@Composable
-+fun FinderRoute(macAddress: MacAddress, device: AppleDevice?, navigateBack: (() -> Unit)?) {
-+    val context = LocalContext.current
-+    val connectionState = device?.connectionState?.collectAsState()?.value ?: ConnectionState.DISCONNECTED
++    val connectionState by device.connectionState.collectAsState()
 +    val rssiMap by BLEManager.rssiByDevice.collectAsState()
-+    val rssi = rssiMap[macAddress]
-+    val revision = rememberExtrasPreferencesRevision()
-+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-+    LaunchedEffect(Unit) {
-+        while (true) {
-+            now = System.currentTimeMillis()
-+            delay(1000)
-+        }
-+    }
-+    var permissionRevision by remember { mutableIntStateOf(0) }
-+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-+        permissionRevision++
-+    }
-+    val locationGranted = remember(permissionRevision) {
-+        context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-+    }
-+    val lastSeen = remember(revision) { ExtrasManager.lastSeen(context) }
-+    val ringing = remember(now, revision) { ExtrasManager.isRinging }
-+    ExtrasScaffold("Finder", navigateBack) {
-+        val status = when (connectionState) {
-+            ConnectionState.CONNECTED -> "Connected to this phone"
-+            ConnectionState.AVAILABLE -> "Nearby (Bluetooth signal seen)"
-+            else -> "Not connected"
-+        }
-+        StyledList(title = "Nearby") {
-+            styledListItem(contentText = "Connection", supportingText = status)
++    val rssi = rssiMap[device.macAddress]
++
++    var refresh by remember { mutableStateOf(0) }
++    fun bump() { refresh++ }
++
++    val locationPermission = rememberLauncherForActivityResult(
++        ActivityResultContracts.RequestMultiplePermissions()
++    ) { bump() }
++
++    StyledScaffold(
++        title = "Finder & extras",
++        navigateBack = navigateBack
++    ) { topPadding, bottomPadding ->
++        Column(
++            modifier = Modifier
++                .padding(horizontal = 16.dp)
++                .verticalScroll(rememberScrollState()),
++            verticalArrangement = Arrangement.spacedBy(8.dp)
++        ) {
++            Spacer(modifier = Modifier.height(topPadding))
++
++            SectionTitle("Finder")
++            Text(
++                when (connectionState) {
++                    ConnectionState.CONNECTED -> "Connected to this phone"
++                    ConnectionState.AVAILABLE -> "Nearby (Bluetooth signal seen)"
++                    else -> "Not connected"
++                },
++                style = MaterialTheme.typography.bodyLarge
++            )
 +            if (rssi != null) {
 +                val (dbm, at) = rssi
-+                val ageSeconds = ((now - at) / 1000).coerceAtLeast(0)
++                val ageSec = (System.currentTimeMillis() - at) / 1000
 +                val closeness = when {
 +                    dbm >= -55 -> "Very close"
 +                    dbm >= -70 -> "Close"
 +                    dbm >= -85 -> "Nearby"
 +                    else -> "Far"
 +                }
-+                styledListItem(
-+                    contentText = "Bluetooth signal",
-+                    supportingText = "$closeness · $dbm dBm · ${ageSeconds}s ago",
-+                    orientation = StyledListItemOrientation.Vertical
++                Text("Signal: $closeness ($dbm dBm, ${ageSec}s ago). Walk around and watch it rise.")
++                LinearProgressIndicator(
++                    progress = { ((dbm + 100) / 60f).coerceIn(0f, 1f) },
++                    modifier = Modifier.fillMaxWidth()
 +                )
-+                styledListItem(content = {
-+                    LinearProgressIndicator(
-+                        progress = { ((dbm + 100) / 60f).coerceIn(0f, 1f) },
-+                        modifier = Modifier.fillMaxWidth()
-+                    )
-+                })
 +            } else {
-+                styledListItem(
-+                    contentText = "No Bluetooth signal",
-+                    supportingText = "Open the case or bring the AirPods closer.",
-+                    orientation = StyledListItemOrientation.Vertical
-+                )
++                Text("No Bluetooth signal yet. Open the case or bring the AirPods closer.")
 +            }
-+        }
-+        StyledList(
-+            title = "Last-seen location",
-+            description = "Shows the phone's saved location when the AirPods were last seen."
-+        ) {
++
++            val lastSeen = remember(refresh) { ExtrasManager.lastSeen(context) }
 +            if (lastSeen != null) {
-+                styledListItem(
-+                    contentText = "Last seen",
-+                    supportingText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastSeen.third)),
-+                    orientation = StyledListItemOrientation.Vertical
++                Text(
++                    "Last seen: " + DateFormat.getDateTimeInstance(
++                        DateFormat.MEDIUM, DateFormat.SHORT
++                    ).format(Date(lastSeen.third))
 +                )
-+                styledListItem(contentText = "Open in Maps", onClick = { ExtrasManager.openLastSeenInMaps(context) })
-+            } else {
-+                styledListItem(contentText = "No location saved yet", orientation = StyledListItemOrientation.Vertical)
-+            }
-+            if (!locationGranted) {
-+                styledListItem(contentText = "Allow location", onClick = {
-+                    locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-+                })
-+            }
-+        }
-+        StyledList(title = "Play sound", description = "Ringing requires connected AirPods outside the case. The sound is loud.") {
-+            styledListItem(
-+                contentText = if (ringing) "Stop ringing" else "Ring AirPods",
-+                enabled = connectionState == ConnectionState.CONNECTED || ringing,
-+                onClick = {
-+                    if (ExtrasManager.isRinging) ExtrasManager.stopRingBuds(context)
-+                    else ExtrasManager.startRingBuds(context)
-+                    now = System.currentTimeMillis()
++                OutlinedButton(onClick = { ExtrasManager.openLastSeenInMaps(context) }) {
++                    Text("Open last-seen location in Maps")
 +                }
-+            )
-+        }
-+        StyledList(title = "Notifications") {
-+            prefToggle(
-+                ExtrasPrefs.LEFT_BEHIND, "Left-behind alert",
-+                "Notify if they disconnect and do not reconnect within 45 seconds (except when put away).",
-+                revision = revision
-+            )
-+        }
-+    }
-+}
++            } else {
++                Text("No last-seen location saved yet. Grant location so it can be saved when they disconnect.")
++                OutlinedButton(
++                    onClick = {
++                        locationPermission.launch(
++                            arrayOf(
++                                Manifest.permission.ACCESS_FINE_LOCATION,
++                                Manifest.permission.ACCESS_COARSE_LOCATION
++                            )
++                        )
++                    }
++                ) { Text("Allow location for last-seen") }
++            }
 +
-+/** A small navigation hub instead of one long screen containing unrelated settings. */
-+@Composable
-+fun ExtrasRoute(
-+    navigateBack: (() -> Unit)?,
-+    navigateToSection: (ExtraSection) -> Unit
-+) {
-+    ExtrasScaffold("Extras", navigateBack) {
-+        StyledList(title = "Listening") {
-+            styledListItem(
-+                contentText = "Listening profiles & places",
-+                supportingText = "App profiles, saved places and live translate",
-+                orientation = StyledListItemOrientation.Vertical,
-+                onClick = { navigateToSection(ExtraSection.LISTENING) }
-+            )
-+            styledListItem(
-+                contentText = "Conversation & name recognition",
-+                supportingText = "Conversation volume and name alerts",
-+                orientation = StyledListItemOrientation.Vertical,
-+                onClick = { navigateToSection(ExtraSection.AUDIO) }
-+            )
-+        }
-+        StyledList(title = "AirPods") {
-+            styledListItem(
-+                contentText = "Battery alerts & history",
-+                onClick = { navigateToSection(ExtraSection.BATTERY) }
-+            )
-+            styledListItem(
-+                contentText = "Stem actions & assistant",
-+                onClick = { navigateToSection(ExtraSection.STEM) }
-+            )
-+            styledListItem(
-+                contentText = "Sleep detection schedule",
-+                onClick = { navigateToSection(ExtraSection.SLEEP) }
-+            )
-+        }
-+    }
-+}
++            var ringing by remember { mutableStateOf(ExtrasManager.isRinging) }
++            Button(
++                modifier = Modifier.fillMaxWidth(),
++                onClick = {
++                    if (ringing) ExtrasManager.stopRingBuds(context)
++                    else ExtrasManager.startRingBuds(context)
++                    ringing = ExtrasManager.isRinging
++                },
++                enabled = connectionState == ConnectionState.CONNECTED || ringing
++            ) {
++                Text(if (ringing) "Stop ringing" else "Ring AirPods (loud)")
++            }
++            if (connectionState != ConnectionState.CONNECTED) {
++                Text("Ringing needs the AirPods connected and out of the case.")
++            }
 +
-+@Composable
-+fun ExtraSettingsRoute(device: AppleDevice?, section: ExtraSection, navigateBack: (() -> Unit)?) {
-+    val title = when (section) {
-+        ExtraSection.LISTENING -> "Listening profiles & places"
-+        ExtraSection.BATTERY -> "Battery alerts & history"
-+        ExtraSection.STEM -> "Stem actions & assistant"
-+        ExtraSection.AUDIO -> "Conversation & name recognition"
-+        ExtraSection.SLEEP -> "Sleep detection schedule"
-+    }
-+    val revision = rememberExtrasPreferencesRevision()
-+    ExtrasScaffold(title, navigateBack) {
-+        when (section) {
-+            ExtraSection.LISTENING -> ListeningExtras(revision)
-+            ExtraSection.BATTERY -> BatteryExtras(revision)
-+            ExtraSection.STEM -> StemExtras(revision)
-+            ExtraSection.AUDIO -> AudioExtras(device, revision)
-+            ExtraSection.SLEEP -> SleepExtras(revision)
-+        }
-+    }
-+}
++            ToggleRow(
++                label = "Left-behind alert",
++                description = "Notify if they disconnect and don't reconnect within 45 seconds (not when put in the case).",
++                key = ExtrasPrefs.LEFT_BEHIND,
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
 +
-+@Composable
-+private fun ListeningExtras(revision: Int) {
-+    val context = LocalContext.current
-+    StyledList(title = "Live translate", description = "Switches to Transparency and opens Google Translate. The previous mode returns when you leave.") {
-+        styledListItem(contentText = "Start live translate", onClick = { ExtrasManager.launchTranslate(context) })
-+    }
-+    StyledList(title = "App profiles", description = "The LibrePods accessibility service detects which app is in front.") {
-+        styledListItem(contentText = "Open accessibility settings", onClick = {
-+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-+        })
-+        prefToggle(ExtrasPrefs.PROFILE_NAVIGATION, "Navigation → Transparency", "Google Maps, Waze and similar.", revision = revision)
-+        prefToggle(ExtrasPrefs.PROFILE_MEDIA, "Music & video → Noise Cancellation", "Spotify, YouTube, Netflix and similar.", revision = revision)
-+        prefToggle(ExtrasPrefs.PROFILE_TRANSLATE, "Google Translate → Transparency", default = true, revision = revision)
-+    }
-+    PlaceSettings(revision)
-+}
++            ToggleRow(
++                label = "Enable unsupported features",
++                description = "Noise control, press-and-hold, heart rate and recorder on devices below Android 17. May freeze the app (S21). Restart app after changing.",
++                key = ExtrasPrefs.UNSUPPORTED_FEATURES,
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
 +
-+@Composable
-+private fun PlaceSettings(revision: Int) {
-+    val context = LocalContext.current
-+    val prefs = ExtrasPrefs.prefs(context)
-+    val modeNames = listOf("Off", "Noise Cancellation", "Transparency", "Adaptive")
-+    val mode = remember(revision) { prefs.getInt("place_mode", 2).coerceIn(1, 4) }
-+    var name by remember { mutableStateOf("") }
-+    var status by remember { mutableStateOf<String?>(null) }
-+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-+        status = if (it.values.any { granted -> granted }) "Location allowed. Save the current place when ready." else "Location permission is needed to save a place."
-+    }
-+    val places = remember(revision) {
-+        prefs.getString("places", "").orEmpty().split(";").filter { entry ->
-+            val parts = entry.split("|")
-+            parts.size == 4 && parts[1].toDoubleOrNull() != null &&
-+                parts[2].toDoubleOrNull() != null && (parts[3].toIntOrNull() ?: 0) in 1..4
-+        }
-+    }
-+    StyledList(title = "Place modes", description = "Automatically switch to the saved mode when you arrive within 150 metres.") {
-+        if (places.isEmpty()) {
-+            styledListItem(contentText = "No saved places yet")
-+        } else {
++            SectionTitle("Live translate")
++            Text("Switches to Transparency and opens Google Translate. Your previous mode is restored when you leave Translate.")
++            Button(onClick = { ExtrasManager.launchTranslate(context) }) {
++                Text("Start live translate")
++            }
++
++            SectionTitle("Listening profiles")
++            Text("Needs the LibrePods accessibility service enabled to see which app is in front.")
++            OutlinedButton(
++                modifier = Modifier.fillMaxWidth(),
++                onClick = {
++                    context.startActivity(
++                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
++                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++                    )
++                }
++            ) { Text("Open accessibility settings") }
++            ToggleRow(
++                label = "Navigation apps → Transparency",
++                description = "Google Maps, Waze and similar.",
++                key = ExtrasPrefs.PROFILE_NAVIGATION,
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            ToggleRow(
++                label = "Music & video apps → Noise Cancellation",
++                description = "Spotify, YouTube, Netflix and similar.",
++                key = ExtrasPrefs.PROFILE_MEDIA,
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            ToggleRow(
++                label = "Translate app → Transparency",
++                description = "Applies whenever Google Translate is in front.",
++                key = ExtrasPrefs.PROFILE_TRANSLATE,
++                default = true,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++
++            SectionTitle("Battery")
++            ToggleRow(
++                label = "Low battery alerts",
++                description = "At 20% and 10% for each bud and the case.",
++                key = ExtrasPrefs.LOW_BATTERY_ALERTS,
++                default = true,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            ToggleRow(
++                label = "Charged alert",
++                description = "Notify at 95% while charging.",
++                key = ExtrasPrefs.CHARGED_ALERT,
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            val history = remember(refresh) { ExtrasManager.batteryHistory(context) }
++            if (history.isEmpty()) {
++                Text("Battery history will appear here as levels change.")
++            } else {
++                history.take(10).forEach { entry ->
++                    Text(
++                        DateFormat.getDateTimeInstance(
++                            DateFormat.SHORT, DateFormat.SHORT
++                        ).format(Date(entry.timeMs)) +
++                            "  L ${entry.left?.let { "$it%" } ?: "-"}  " +
++                            "R ${entry.right?.let { "$it%" } ?: "-"}  " +
++                            "Case ${entry.case?.let { "$it%" } ?: "-"}",
++                        style = MaterialTheme.typography.bodyMedium
++                    )
++                }
++            }
++
++            if (history.size >= 2) {
++                Text("Battery graph (L / R / Case)")
++                val graphData = history.reversed()
++                Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
++                    fun drawSeries(values: List<Int?>, color: androidx.compose.ui.graphics.Color) {
++                        val pts = values.mapIndexedNotNull { i, v ->
++                            v?.let { androidx.compose.ui.geometry.Offset(
++                                size.width * i / (values.size - 1).coerceAtLeast(1),
++                                size.height * (1f - it / 100f)
++                            ) }
++                        }
++                        for (i in 0 until pts.size - 1) {
++                            drawLine(color, pts[i], pts[i + 1], strokeWidth = 3f)
++                        }
++                    }
++                    drawSeries(graphData.map { it.left }, androidx.compose.ui.graphics.Color(0xFF4CAF50))
++                    drawSeries(graphData.map { it.right }, androidx.compose.ui.graphics.Color(0xFF2196F3))
++                    drawSeries(graphData.map { it.case }, androidx.compose.ui.graphics.Color(0xFFFF9800))
++                }
++                Text("Green left, blue right, orange case. Top = 100%, bottom = 0%, left = oldest, right = now.")
++            }
++
++            SectionTitle("Place modes")
++            Text("Save current location with a mode. When you arrive within 150 m, mode switches automatically.")
++            val placePrefs = context.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE)
++            var placeMode by remember(refresh) { mutableFloatStateOf(placePrefs.getInt("place_mode", 2).toFloat()) }
++            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                listOf("Off", "ANC", "Transparency", "Adaptive").forEachIndexed { index, label ->
++                    val value = index + 1
++                    if (placeMode.toInt() == value) {
++                        Button(onClick = {}) { Text(label) }
++                    } else {
++                        OutlinedButton(onClick = {
++                            placeMode = value.toFloat()
++                            placePrefs.edit().putInt("place_mode", value).apply()
++                        }) { Text(label) }
++                    }
++                }
++            }
++            var placeName by remember(refresh) { mutableStateOf("") }
++            OutlinedTextField(
++                value = placeName,
++                onValueChange = { placeName = it },
++                label = { Text("Place name (Home, Work, Gym)") },
++                modifier = Modifier.fillMaxWidth()
++            )
++            OutlinedButton(onClick = {
++                val lm = context.getSystemService(android.location.LocationManager::class.java)
++                val loc = try {
++                    lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
++                        ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
++                } catch (_: SecurityException) { null }
++                if (loc != null) {
++                    val name = placeName.ifBlank { "Place" }
++                    val existing = placePrefs.getString("places", "") ?: ""
++                    val entry = "$name|${loc.latitude}|${loc.longitude}|${placeMode.toInt()}"
++                    placePrefs.edit()
++                        .putString("places", if (existing.isBlank()) entry else "$existing;$entry")
++                        .apply()
++                    bump()
++                }
++            }) { Text("Save current place with this mode") }
++            val places = (placePrefs.getString("places", "") ?: "")
++                .split(";").filter { it.isNotBlank() }
 +            places.forEach { entry ->
 +                val parts = entry.split("|")
-+                styledListItem(
-+                    contentText = parts[0],
-+                    supportingText = modeNames[parts[3].toInt() - 1],
-+                    enabled = true,
-+                    trailingContent = {
-+                        TextButton(onClick = {
-+                            val saved = prefs.getString("places", "").orEmpty().split(";").filter { it.isNotBlank() && it != entry }
-+                            prefs.edit().putString("places", saved.joinToString(";")).apply()
++                if (parts.size == 4) {
++                    Row(
++                        modifier = Modifier.fillMaxWidth(),
++                        horizontalArrangement = Arrangement.SpaceBetween,
++                        verticalAlignment = Alignment.CenterVertically
++                    ) {
++                        Text(parts[0] + " — " + listOf("Off", "Noise Cancellation", "Transparency", "Adaptive")[(parts[3].toIntOrNull() ?: 2) - 1])
++                        OutlinedButton(onClick = {
++                            val remaining = places.filter { it != entry }.joinToString(";")
++                            placePrefs.edit().putString("places", remaining).apply(); bump()
 +                        }) { Text("Remove") }
 +                    }
-+                )
++                }
 +            }
-+        }
-+    }
-+    StyledList(title = "Mode for new place") {
-+        modeNames.forEachIndexed { i, label ->
-+            styledListItem(contentText = label, selected = mode == i + 1, onClick = {
-+                prefs.edit().putInt("place_mode", i + 1).apply()
-+            })
-+        }
-+    }
-+    StyledList(title = "Add a place") {
-+        styledListItem(content = {
-+            OutlinedTextField(
-+                value = name,
-+                onValueChange = { name = it },
-+                label = { Text("Place name (Home, Work, Gym)") },
-+                modifier = Modifier.fillMaxWidth(),
-+                singleLine = true
-+            )
-+        }, enabled = true)
-+        styledListItem(contentText = "Allow location", onClick = {
-+            locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-+        })
-+        styledListItem(contentText = "Save current place", onClick = {
-+            val manager = context.getSystemService(LocationManager::class.java)
-+            val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-+                .mapNotNull { provider -> runCatching { manager?.getLastKnownLocation(provider) }.getOrNull() }
-+                .maxByOrNull { it.time }
-+            if (loc == null) {
-+                status = "No location available. Allow location and try again."
-+            } else {
-+                val cleanName = name.trim().replace('|', ' ').replace(';', ' ').ifBlank { "Place" }
-+                val existing = prefs.getString("places", "").orEmpty()
-+                val entry = "$cleanName|${loc.latitude}|${loc.longitude}|$mode"
-+                prefs.edit().putString("places", if (existing.isBlank()) entry else "$existing;$entry").apply()
-+                status = "Saved $cleanName."
-+                name = ""
-+            }
-+        })
-+        status?.let { styledListItem(contentText = it, orientation = StyledListItemOrientation.Vertical) }
-+    }
-+}
 +
-+@Composable
-+private fun BatteryExtras(revision: Int) {
-+    val context = LocalContext.current
-+    val history = remember(revision) { ExtrasManager.batteryHistory(context) }
-+    StyledList(title = "Notifications") {
-+        prefToggle(ExtrasPrefs.LOW_BATTERY_ALERTS, "Low battery alerts", "At 20% and 10% for each bud and the case.", default = true, revision = revision)
-+        prefToggle(ExtrasPrefs.CHARGED_ALERT, "Charged alert", "Notify at 95% while charging.", revision = revision)
-+    }
-+    StyledList(title = "Battery history") {
-+        if (history.isEmpty()) {
-+            styledListItem(contentText = "History appears as battery levels change.", orientation = StyledListItemOrientation.Vertical)
-+        } else {
-+            history.take(10).forEach { entry ->
-+                styledListItem(
-+                    contentText = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.timeMs)),
-+                    supportingText = "L ${entry.left?.let { "$it%" } ?: "–"}   R ${entry.right?.let { "$it%" } ?: "–"}   Case ${entry.case?.let { "$it%" } ?: "–"}",
-+                    orientation = StyledListItemOrientation.Vertical
-+                )
++            SectionTitle("Widget & conversation")
++            ToggleRow(
++                label = "Phone battery in widget",
++                description = "Show phone battery as first ring.",
++                key = "show_phone_battery_in_widget",
++                default = true,
++                refresh = refresh,
++                onChanged = {
++                    bump()
++                    try {
++                        context.startForegroundService(
++                            Intent(context, me.kavishdevar.librepods.services.LibrePodsService::class.java)
++                        )
++                    } catch (_: Exception) {}
++                }
++            )
++            val deviceSettings by device.settings.collectAsState()
++            Text("Conversation Awareness volume: ${deviceSettings.conversationAwarenessReducedVolume.toInt()}%")
++            Slider(
++                value = deviceSettings.conversationAwarenessReducedVolume,
++                onValueChange = { v ->
++                    device.updateSettings { it.copy(conversationAwarenessReducedVolume = v) }
++                },
++                valueRange = 0f..100f
++            )
++            Text("How low music drops while you talk. Lower = quieter.")
++            ToggleRow(
++                label = "Single bud = Digital Assistant",
++                description = "One bud in ear: long press opens assistant. Both in: your selected actions.",
++                key = "single_bud_assistant",
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++
++            ToggleRow(
++                label = "Name recognition",
++                description = "Listen for 'Deep' and alert. Uses microphone, battery heavy.",
++                key = "name_recognition",
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++
++            ToggleRow(
++                label = "Sleep detection schedule",
++                description = "Only on during hours below. Overrides Sleep Detection toggle.",
++                key = "sleep_schedule",
++                default = false,
++                refresh = refresh,
++                onChanged = { bump() }
++            )
++            val sleepPrefs = context.getSharedPreferences("librepods_extras", android.content.Context.MODE_PRIVATE)
++            var sleepStart by remember(refresh) { mutableFloatStateOf(sleepPrefs.getInt("sleep_start_hour", 23).toFloat()) }
++            var sleepEnd by remember(refresh) { mutableFloatStateOf(sleepPrefs.getInt("sleep_end_hour", 7).toFloat()) }
++            OutlinedButton(onClick = {
++                android.app.TimePickerDialog(context, { _, hour, _ ->
++                    sleepStart = hour.toFloat()
++                    sleepPrefs.edit().putInt("sleep_start_hour", hour).apply()
++                }, sleepStart.toInt(), 0, false).show()
++            }, modifier = Modifier.fillMaxWidth()) {
++                Text("On from: ${sleepStart.toInt()}:00")
 +            }
-+        }
-+    }
-+    if (history.size >= 2) {
-+        StyledList(title = "Battery graph", description = "Green left, blue right, orange case. Oldest to newest.") {
-+            styledListItem(content = {
-+                val graphData = history.reversed()
-+                Canvas(Modifier.fillMaxWidth().height(120.dp)) {
-+                    fun drawSeries(values: List<Int?>, color: Color) {
-+                        var previous: Offset? = null
-+                        values.forEachIndexed { i, level ->
-+                            if (level == null) previous = null else {
-+                                val point = Offset(size.width * i / (values.size - 1).coerceAtLeast(1), size.height * (1f - level.coerceIn(0, 100) / 100f))
-+                                previous?.let { drawLine(color, it, point, strokeWidth = 3.dp.toPx()) }
-+                                previous = point
++            OutlinedButton(onClick = {
++                android.app.TimePickerDialog(context, { _, hour, _ ->
++                    sleepEnd = hour.toFloat()
++                    sleepPrefs.edit().putInt("sleep_end_hour", hour).apply()
++                }, sleepEnd.toInt(), 0, false).show()
++            }, modifier = Modifier.fillMaxWidth()) {
++                Text("Off at: ${sleepEnd.toInt()}:00")
++            }
++
++            SectionTitle("Custom stem actions")
++            Text("Runs in addition to the normal press action. Long-press is the safest one to repurpose.")
++            StemPressType.entries.forEach { type ->
++                val key = ExtrasPrefs.stemActionKey(type)
++                val current = remember(refresh) {
++                    ExtraAction.fromName(ExtrasPrefs.string(context, key))
++                }
++                Row(
++                    modifier = Modifier.fillMaxWidth(),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.SpaceBetween
++                ) {
++                    Text(
++                        when (type) {
++                            StemPressType.SINGLE_PRESS -> "Single press"
++                            StemPressType.DOUBLE_PRESS -> "Double press"
++                            StemPressType.TRIPLE_PRESS -> "Triple press"
++                            StemPressType.LONG_PRESS -> "Long press"
++                        }
++                    )
++                    var menuOpen by remember(refresh, type) { mutableStateOf(false) }
++                    androidx.compose.foundation.layout.Box {
++                        OutlinedButton(onClick = { menuOpen = true }) {
++                            Text(current.label + " \u25BE")
++                        }
++                        DropdownMenu(
++                            expanded = menuOpen,
++                            onDismissRequest = { menuOpen = false }
++                        ) {
++                            ExtraAction.entries.forEach { option ->
++                                DropdownMenuItem(
++                                    text = { Text(option.label) },
++                                    onClick = {
++                                        ExtrasPrefs.setString(context, key, option.name)
++                                        menuOpen = false
++                                        bump()
++                                    }
++                                )
 +                            }
 +                        }
 +                    }
-+                    drawSeries(graphData.map { it.left }, Color(0xFF4CAF50))
-+                    drawSeries(graphData.map { it.right }, Color(0xFF2196F3))
-+                    drawSeries(graphData.map { it.case }, Color(0xFFFF9800))
 +                }
-+            })
++            }
++
++            Spacer(modifier = Modifier.height(bottomPadding))
 +        }
 +    }
 +}
 +
 +@Composable
-+private fun StemExtras(revision: Int) {
++private fun SectionTitle(text: String) {
++    Spacer(modifier = Modifier.height(16.dp))
++    Text(
++        text.uppercase(),
++        style = MaterialTheme.typography.labelLarge,
++        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
++    )
++}
++
++@Composable
++private fun ToggleRow(
++    label: String,
++    description: String,
++    key: String,
++    default: Boolean,
++    refresh: Int,
++    onChanged: () -> Unit
++) {
 +    val context = LocalContext.current
-+    StyledList(title = "Assistant") {
-+        prefToggle("single_bud_assistant", "Single bud = Digital Assistant",
-+            "When one bud is in your ear, long press opens the assistant. Both buds use your selected actions.",
-+            revision = revision)
-+    }
-+    var editing by remember { mutableStateOf<StemPressType?>(null) }
-+    StyledList(title = "Custom stem actions", description = "These run in addition to the normal stem action.") {
-+        StemPressType.entries.forEach { type ->
-+            val key = ExtrasPrefs.stemActionKey(type)
-+            val action = remember(revision, type) { ExtraAction.fromName(ExtrasPrefs.string(context, key)) }
-+            val label = when (type) {
-+                StemPressType.SINGLE_PRESS -> "Single press"
-+                StemPressType.DOUBLE_PRESS -> "Double press"
-+                StemPressType.TRIPLE_PRESS -> "Triple press"
-+                StemPressType.LONG_PRESS -> "Long press"
-+            }
-+            styledListItem(contentText = label, supportingText = action.label, onClick = { editing = type })
++    val checked = remember(refresh, key) { ExtrasPrefs.bool(context, key, default) }
++    Row(
++        modifier = Modifier
++            .fillMaxWidth()
++            .background(
++                MaterialTheme.colorScheme.surfaceContainer,
++                RoundedCornerShape(16.dp)
++            )
++            .padding(horizontal = 16.dp, vertical = 12.dp),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.SpaceBetween
++    ) {
++        Column(modifier = Modifier.weight(1f)) {
++            Text(label, style = MaterialTheme.typography.bodyLarge)
++            Text(
++                description,
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
++            )
 +        }
-+    }
-+    editing?.let { type ->
-+        StyledList(title = "Choose action") {
-+            val key = ExtrasPrefs.stemActionKey(type)
-+            val current = remember(revision, type) { ExtraAction.fromName(ExtrasPrefs.string(context, key)) }
-+            ExtraAction.entries.forEach { option ->
-+                styledListItem(contentText = option.label, selected = current == option, onClick = {
-+                    ExtrasPrefs.setString(context, key, option.name)
-+                    editing = null
-+                })
-+            }
-+        }
-+    }
-+}
-+
-+@Composable
-+private fun AudioExtras(device: AppleDevice?, revision: Int) {
-+    if (device != null) {
-+        val settings by device.settings.collectAsState()
-+        StyledSlider(
-+            label = "Conversation Awareness volume (${settings.conversationAwarenessReducedVolume.toInt()}%)",
-+            value = settings.conversationAwarenessReducedVolume.coerceIn(0f, 100f),
-+            onValueChange = { v -> device.updateSettings { it.copy(conversationAwarenessReducedVolume = v) } },
-+            valueRange = 0f..100f,
-+            independent = true,
-+            description = "How far music volume drops while you talk."
-+        )
-+    }
-+    StyledList(title = "Name recognition") {
-+        prefToggle("name_recognition", "Name recognition", "Listen for 'Deep' and alert. Uses the microphone and additional battery.", revision = revision)
-+    }
-+}
-+
-+@Composable
-+private fun SleepExtras(revision: Int) {
-+    val context = LocalContext.current
-+    val prefs = ExtrasPrefs.prefs(context)
-+    val start = remember(revision) { prefs.getInt("sleep_start_hour", 23).coerceIn(0, 23) }
-+    val end = remember(revision) { prefs.getInt("sleep_end_hour", 7).coerceIn(0, 23) }
-+    val enabled = remember(revision) { prefs.getBoolean("sleep_schedule", false) }
-+    StyledList(title = "Schedule", description = "Only enable Sleep Detection during these hours. Overrides its normal toggle.") {
-+        prefToggle("sleep_schedule", "Sleep detection schedule", revision = revision)
-+        styledListItem(
-+            contentText = "On from",
-+            supportingText = "%02d:00".format(start),
-+            enabled = enabled,
-+            onClick = {
-+                TimePickerDialog(context, { _, hour, _ -> prefs.edit().putInt("sleep_start_hour", hour).apply() }, start, 0, false).show()
-+            }
-+        )
-+        styledListItem(
-+            contentText = "Off at",
-+            supportingText = "%02d:00".format(end),
-+            enabled = enabled,
-+            onClick = {
-+                TimePickerDialog(context, { _, hour, _ -> prefs.edit().putInt("sleep_end_hour", hour).apply() }, end, 0, false).show()
++        Switch(
++            checked = checked,
++            onCheckedChange = {
++                ExtrasPrefs.setBool(context, key, it)
++                onChanged()
 +            }
 +        )
 +    }
@@ -3934,7 +3816,7 @@ index 7b85037..cf1573b 100644
                      Text(
                          text = "Grant all",
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt
-index ff2bbdc..0025c54 100644
+index ff2bbdc..ea08f92 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/AppSettingsScreen.kt
 @@ -23,6 +23,8 @@ import android.net.Uri
@@ -3946,60 +3828,15 @@ index ff2bbdc..0025c54 100644
  import androidx.compose.foundation.background
  import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Arrangement
-@@ -63,6 +65,10 @@ import com.kyant.backdrop.backdrops.layerBackdrop
+@@ -63,6 +65,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
  import com.kyant.backdrop.backdrops.rememberLayerBackdrop
  import dev.chrisbanes.haze.HazeInput
  import me.kavishdevar.librepods.BuildConfig
 +import me.kavishdevar.librepods.extras.SettingsBackup
-+import me.kavishdevar.librepods.extras.ExtrasPrefs
-+import me.kavishdevar.librepods.presentation.screens.apple.rememberExtrasPreferencesRevision
-+import me.kavishdevar.librepods.services.LibrePodsService
  import me.kavishdevar.librepods.R
  import me.kavishdevar.librepods.presentation.components.common.AppInfoCard
  import me.kavishdevar.librepods.presentation.components.common.DeviceInfoCard
-@@ -100,6 +106,9 @@ fun AppSettingsScreen(
-     val context = LocalContext.current
-     val scrollState = rememberScrollState()
-     val state by viewModel.uiState.collectAsState()
-+    val extrasRevision = rememberExtrasPreferencesRevision()
-+    val showPhoneBattery = remember(extrasRevision) { ExtrasPrefs.bool(context, "show_phone_battery_in_widget", true) }
-+    val unsupportedFeatures = remember(extrasRevision) { ExtrasPrefs.bool(context, ExtrasPrefs.UNSUPPORTED_FEATURES) }
- 
-     val backdrop = rememberLayerBackdrop()
- 
-@@ -236,6 +245,31 @@ fun AppSettingsScreen(
- 
-             Spacer(modifier = Modifier.height(16.dp))
- 
-+            StyledList(title = "Widgets") {
-+                styledToggle(
-+                    label = "Phone battery in widget",
-+                    description = "Show phone battery as the first battery ring.",
-+                    checked = showPhoneBattery,
-+                    onCheckedChange = {
-+                        ExtrasPrefs.setBool(context, "show_phone_battery_in_widget", it)
-+                        runCatching { context.startForegroundService(Intent(context, LibrePodsService::class.java)) }
-+                    }
-+                )
-+            }
-+
-+            Spacer(modifier = Modifier.height(16.dp))
-+
-+            StyledList(title = "Compatibility") {
-+                styledToggle(
-+                    label = "Enable unsupported features",
-+                    description = "Noise control, press-and-hold, heart rate and recorder on devices below Android 17. May freeze the app (S21). Restart app after changing.",
-+                    checked = unsupportedFeatures,
-+                    onCheckedChange = { ExtrasPrefs.setBool(context, ExtrasPrefs.UNSUPPORTED_FEATURES, it) }
-+                )
-+            }
-+
-+            Spacer(modifier = Modifier.height(16.dp))
-+
-             StyledList(
-                 title = stringResource(R.string.advanced_options),
-                 description = stringResource(R.string.do_not_change)
-@@ -364,6 +398,53 @@ fun AppSettingsScreen(
+@@ -364,6 +367,53 @@ fun AppSettingsScreen(
  
              Spacer(modifier = Modifier.height(16.dp))
  
@@ -4161,7 +3998,7 @@ index 9116b85..7851f98 100644
                      onValueChange = {
                          updateIslandSettings(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
-index d78be15..72af406 100644
+index d78be15..6a2864c 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandExpandedCustomizeScreen.kt
 @@ -55,7 +55,7 @@ fun IslandExpandedCustomizeRoute(
@@ -4173,13 +4010,7 @@ index d78be15..72af406 100644
  
      DisposableEffect(Unit) {
          onDispose {
-@@ -85,11 +85,12 @@ fun IslandExpandedCustomizeRoute(
-         showIsland = {
-             islandWindow.show(
-                 forcedState = IslandState.EXPANDED,
--                keepOpen = true
-+                keepOpen = true,
-+                forceControls = true
+@@ -89,7 +89,7 @@ fun IslandExpandedCustomizeRoute(
              )
          },
          hideIsland = {
@@ -4188,7 +4019,7 @@ index d78be15..72af406 100644
          }
      )
  }
-@@ -166,7 +167,7 @@ fun IslandExpandedSettingsScreen(
+@@ -166,7 +166,7 @@ fun IslandExpandedSettingsScreen(
                  // show color picker for custom color
  
                  StyledSlider(
@@ -4197,7 +4028,7 @@ index d78be15..72af406 100644
                      value = islandSettings.expandedBackgroundAlpha,
                      onValueChange = {
                          updateIslandSettings(
-@@ -293,7 +294,7 @@ fun IslandExpandedSettingsScreen(
+@@ -293,7 +293,7 @@ fun IslandExpandedSettingsScreen(
                  }
  
                  StyledSlider(
@@ -4206,7 +4037,7 @@ index d78be15..72af406 100644
                      value = islandSettings.fontSize,
                      onValueChange = {
                          updateIslandSettings(
-@@ -308,7 +309,7 @@ fun IslandExpandedSettingsScreen(
+@@ -308,7 +308,7 @@ fun IslandExpandedSettingsScreen(
                  )
  
                  StyledSlider(
@@ -4215,7 +4046,7 @@ index d78be15..72af406 100644
                      value = islandSettings.expandedBorderWidth,
                      onValueChange = {
                          updateIslandSettings(
-@@ -322,7 +323,7 @@ fun IslandExpandedSettingsScreen(
+@@ -322,7 +322,7 @@ fun IslandExpandedSettingsScreen(
                  )
  
                  StyledSlider(
@@ -4391,22 +4222,10 @@ index 0310ee8..a862ab6 100644
                  )
  
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
-index d848ea4..8b8a2e1 100644
+index d848ea4..152ea65 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/island/IslandSettingsScreen.kt
-@@ -99,7 +99,10 @@ fun IslandSettingsRoute(
-         resetAllIslandSettings = {
-             viewModel.updateSettings {
-                 it.copy(
--                    islandSettings = IslandSettings()
-+                    islandSettings = IslandSettings.design4Defaults(
-+                        context.resources.displayMetrics.widthPixels,
-+                        context.resources.displayMetrics.density
-+                    )
-                 )
-             }
-         },
-@@ -110,7 +113,7 @@ fun IslandSettingsRoute(
+@@ -110,7 +110,7 @@ fun IslandSettingsRoute(
              )
          },
          hideIsland = {
@@ -4415,25 +4234,6 @@ index d848ea4..8b8a2e1 100644
          }
      )
  }
-@@ -204,7 +207,8 @@ fun IslandSettingsScreen(
-                         title = stringResource(R.string.expanded)
-                     ) {
-                         styledToggle(
--                            label = stringResource(R.string.listening_mode_controls),
-+                            label = "Open with listening controls",
-+                            description = "Otherwise tap the connection header to reveal controls.",
-                             checked = islandSettings.showListeningModeControl,
-                             onCheckedChange = {
-                                 updateIslandSettings(
-@@ -253,7 +257,7 @@ fun IslandSettingsScreen(
-                     materialButtonStyle = MaterialButtonStyle.Outlined
-                 ) {
-                     Text(
--                        text = stringResource(R.string.reset_island_settings),
-+                        text = "Reset to Design 4 defaults",
-                         style = MaterialTheme.typography.bodyMedium,
-                         color = MaterialTheme.colorScheme.onSurface
-                     )
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
 index 4ea3d6a..5f9e37e 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/screens/settings/proxcard/ProximityCardCustomizeScreen.kt
@@ -7521,7 +7321,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..b6c69ae 100644
+index f068de3..2f7ba6a 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -7529,4 +7329,4 @@ index f068de3..b6c69ae 100644
  patch=0
  stage=alpha
 -build=4
-+build=76
++build=77
