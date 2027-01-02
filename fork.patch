@@ -1119,70 +1119,92 @@ index 79cf3a1..af00551 100644
              if (adaptiveVolumeCapability) {
                  styledToggle(
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-index 7f86743..deb26c1 100644
+index 7f86743..04a0594 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/components/apple/NoiseControlSettings.kt
-@@ -115,7 +115,8 @@ fun NoiseControlSettings(
-     onNoiseControlModeChanged: (Int) -> Unit,
-     adaptiveStrength: Int = 0,
-     onAdaptiveStrengthChanged: (Int) -> Unit,
--    showLabels: Boolean = true
-+    showLabels: Boolean = true,
-+    iconSize: Float = 48f
- ) {
-     val design = LocalDesign.current
- 
-@@ -196,7 +197,7 @@ fun NoiseControlSettings(
+@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+@@ -169,14 +170,14 @@ fun NoiseControlSettings(
+                     )
+                 }
+                 Row(
+-                    modifier = Modifier.fillMaxWidth(),
++                    modifier = Modifier.fillMaxWidth().then(if (showLabels) Modifier else Modifier.fillMaxHeight()),
+                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                 ) {
+                     options.forEachIndexed { index, (mode, labelRes, iconRes) ->
+                         Column(
+                             horizontalAlignment = Alignment.CenterHorizontally,
+                             verticalArrangement = Arrangement.spacedBy(4.dp),
+-                            modifier = Modifier.weight(1f),
++                            modifier = Modifier.weight(1f).then(if (showLabels) Modifier else Modifier.fillMaxHeight()),
+                         ) {
+                             ToggleButton(
+                                 checked = selectedMode == mode,
+@@ -191,12 +192,13 @@ fun NoiseControlSettings(
+                                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                 },
+                                 colors = ToggleButtonDefaults.colors(containerColor = if (showLabels) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow),
+-                                modifier = Modifier.fillMaxWidth()
++                                contentPadding = if (showLabels) PaddingValues(horizontal = 24.dp, vertical = 8.dp) else PaddingValues(0.dp),
++                                modifier = Modifier.fillMaxWidth().then(if (showLabels) Modifier else Modifier.fillMaxHeight())
+                             ) {
                                  Icon(
                                      bitmap = ImageBitmap.imageResource(iconRes),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(42.dp),
-+                                    modifier = Modifier.size(48.dp),
++                                    modifier = Modifier.size(if (showLabels) 42.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
                                      tint = if (selectedMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -413,7 +414,7 @@ fun NoiseControlSettings(
+@@ -413,7 +415,7 @@ fun NoiseControlSettings(
                                  Icon(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
 -                                    modifier = Modifier.size(36.dp),
-+                                    modifier = Modifier.size(48.dp),
++                                    modifier = Modifier.size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -445,7 +446,7 @@ fun NoiseControlSettings(
+@@ -445,7 +447,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_transparency),
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(48.dp),
++                                        .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -522,7 +523,7 @@ fun NoiseControlSettings(
+@@ -522,7 +524,7 @@ fun NoiseControlSettings(
                                          bitmap = ImageBitmap.imageResource(R.drawable.ic_adaptive),
                                          contentDescription = null,
                                          modifier = Modifier
 -                                            .size(36.dp),
-+                                            .size(48.dp),
++                                            .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
                                          tint = MaterialTheme.colorScheme.onSurface,
                                      )
                                  }
-@@ -569,7 +570,7 @@ fun NoiseControlSettings(
+@@ -569,7 +571,7 @@ fun NoiseControlSettings(
                                      bitmap = ImageBitmap.imageResource(R.drawable.ic_noise_cancellation),
                                      contentDescription = null,
                                      modifier = Modifier
 -                                        .size(36.dp),
-+                                        .size(48.dp),
++                                        .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
                                      tint = MaterialTheme.colorScheme.onSurface
                                  )
                              }
-@@ -738,7 +739,7 @@ fun NoiseControlSettings(
+@@ -738,7 +740,7 @@ fun NoiseControlSettings(
                              bitmap = it,
                              contentDescription = null,
                              modifier = Modifier
 -                                .size(36.dp),
-+                                .size(48.dp),
++                                .size(if (showLabels) 36.dp else 64.dp).graphicsLayer(scaleX = if (showLabels) 1f else 1.25f, scaleY = if (showLabels) 1f else 1.25f),
                              tint = MaterialTheme.colorScheme.onSurface
                          )
                      }
@@ -1255,7 +1277,7 @@ index a9c2602..d018720 100644
  
  @Serializable
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
-index 16758cd..f38480d 100644
+index 16758cd..3745890 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandContent.kt
 @@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -1277,7 +1299,15 @@ index 16758cd..f38480d 100644
  import androidx.compose.runtime.rememberCoroutineScope
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
-@@ -91,8 +95,10 @@ fun IslandContent(
+@@ -84,15 +88,17 @@ fun IslandContent(
+     openApp: () -> Unit = {},
+     changeState: (IslandState, Boolean) -> Unit = { _, _ ->},
+     onClosed: () -> Unit = {},
+-    resetTimer: () -> Unit = {},
++    resetTimer: (Long) -> Unit = {},
+ 
+     showOffListeningMode: Boolean,
+     noiseControlModeValue: Int,
      onNoiseControlModeChanged: (Int) -> Unit,
      adaptiveStrength: Int = 0,
      onAdaptiveStrengthChanged: (Int) -> Unit,
@@ -1315,6 +1345,20 @@ index 16758cd..f38480d 100644
  
      val bottomAlign = islandSettings.expandedHeight - listeningModeControlHeight > 200f &&
          islandSettings.offsetY < 150f
+@@ -216,11 +224,11 @@ fun IslandContent(
+                     color = textColor.copy(if (borderWidthDp > 0.dp) 0.2f else 0f),
+                     shape = shape
+                 )
+-                .pointerInput(Unit) {
++                .pointerInput(showControls, forceControls) {
+                     awaitPointerEventScope {
+                         while (true) {
+                             awaitPointerEvent()
+-                            resetTimer()
++                            resetTimer(if (showControls || forceControls) 8000L else 4500L)
+                         }
+                     }
+                 }
 @@ -228,7 +236,7 @@ fun IslandContent(
                      detectVerticalDragGestures { _, dragAmount ->
                          if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
@@ -1333,7 +1377,7 @@ index 16758cd..f38480d 100644
                      .pointerInput(islandState) {
                          detectTapGestures(
                              onPress = {
-@@ -250,16 +258,11 @@ fun IslandContent(
+@@ -250,16 +258,12 @@ fun IslandContent(
                              onTap = {
                                  when (islandState) {
                                      IslandState.EXPANDED -> {
@@ -1343,6 +1387,7 @@ index 16758cd..f38480d 100644
 -                                            false
 -                                        )
 +                                        showControls = !showControls
++                                        resetTimer(if (showControls) 8000L else 4500L)
                                      }
  
                                      IslandState.COMPACT -> {
@@ -1352,7 +1397,7 @@ index 16758cd..f38480d 100644
                                      }
  
                                      else -> {}
-@@ -267,22 +270,7 @@ fun IslandContent(
+@@ -267,22 +271,7 @@ fun IslandContent(
                              },
                              onLongPress = {
                                  animationCoroutineScope.launch { scale.animateTo(0f) }
@@ -1376,7 +1421,7 @@ index 16758cd..f38480d 100644
                              }
                          )
                      },
-@@ -423,11 +411,11 @@ fun IslandContent(
+@@ -423,11 +412,11 @@ fun IslandContent(
              }
  
              AnimatedVisibility(
@@ -1390,29 +1435,20 @@ index 16758cd..f38480d 100644
                      .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
                      .weight(1f)
              ) {
-@@ -442,7 +430,8 @@ fun IslandContent(
-                         onNoiseControlModeChanged = onNoiseControlModeChanged,
-                         adaptiveStrength = adaptiveStrength,
-                         onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
--                        showLabels = false
-+                        showLabels = false,
-+                        iconSize = islandSettings.modeIconSize
-                     )
-                 }
-             }
 diff --git a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-index 78ae9e0..35fc5f5 100644
+index 78ae9e0..cb93418 100644
 --- a/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
 +++ b/android/app/src/main/kotlin/me/kavishdevar/librepods/presentation/overlays/IslandWindow.kt
-@@ -101,6 +101,7 @@ class IslandWindow(
+@@ -101,6 +101,8 @@ class IslandWindow(
      }
  
      var islandState by mutableStateOf(IslandState.CLOSE)
 +    private var forceControls by mutableStateOf(false)
++    private var keepOpen = false
          private set
  
      val isVisible: Boolean
-@@ -112,21 +113,30 @@ class IslandWindow(
+@@ -112,21 +114,30 @@ class IslandWindow(
              return
          }
  
@@ -1452,7 +1488,7 @@ index 78ae9e0..35fc5f5 100644
              val params = createLayoutParams(islandState)
              try {
                  lifecycleOwner?.start()
-@@ -187,13 +197,14 @@ class IslandWindow(
+@@ -187,13 +198,14 @@ class IslandWindow(
          onAdaptiveStrengthChanged: (Int) -> Unit = this.onAdaptiveStrengthChanged,
  
          forcedState: IslandState? = null,
@@ -1469,15 +1505,16 @@ index 78ae9e0..35fc5f5 100644
              }
              return
          }
-@@ -201,6 +212,7 @@ class IslandWindow(
+@@ -201,6 +213,8 @@ class IslandWindow(
          Log.d("IslandWindow", "Showing island window: accessibility = $usingAccessibilityService")
  
          this.batteryLevel = batteryLevel
 +        this.forceControls = forceControls
++        this.keepOpen = keepOpen
  
          this.name = name
          this.type = type
-@@ -238,7 +250,9 @@ class IslandWindow(
+@@ -238,9 +252,11 @@ class IslandWindow(
              }
          }
  
@@ -1486,9 +1523,12 @@ index 78ae9e0..35fc5f5 100644
 +        updateWindowParams(islandState)
 +        composeView?.visibility = View.VISIBLE
  
-         if (!keepOpen) resetTimer()
+-        if (!keepOpen) resetTimer()
++        if (!keepOpen) resetTimer(4500L)
      }
-@@ -262,6 +276,8 @@ class IslandWindow(
+ 
+     private fun updateWindowParams(state: IslandState) {
+@@ -262,6 +278,8 @@ class IslandWindow(
              WindowManager.LayoutParams.WRAP_CONTENT,
              windowType,
              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1497,7 +1537,14 @@ index 78ae9e0..35fc5f5 100644
                  WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-@@ -327,7 +343,8 @@ class IslandWindow(
+@@ -321,31 +339,28 @@ class IslandWindow(
+                             if (!updateBefore) updateWindowParams(state)
+                         },
+                         onClosed = { cleanupAndRemoveView() },
+-                        resetTimer = { resetTimer() },
++                        resetTimer = { resetTimer(it) },
+ 
+                         showOffListeningMode = showOffListeningMode,
                          noiseControlModeValue = noiseControlModeValue,
                          onNoiseControlModeChanged = this@IslandWindow.onNoiseControlModeChanged,
                          adaptiveStrength = this@IslandWindow.adaptiveStrength,
@@ -1507,8 +1554,13 @@ index 78ae9e0..35fc5f5 100644
                      )
                  }
              }
-@@ -338,14 +355,9 @@ class IslandWindow(
+         }
+     }
+ 
+-    private fun resetTimer() {
++    private fun resetTimer(durationMs: Long = 4500L) {
          autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
++        if (keepOpen) return
          autoCloseHandler = Handler(Looper.getMainLooper())
          autoCloseRunnable = Runnable {
 -            if (appSettings.islandSettings.keepCompactVisible) {
@@ -1520,7 +1572,7 @@ index 78ae9e0..35fc5f5 100644
 +            close()
          }
 -        autoCloseHandler?.postDelayed(autoCloseRunnable!!, 4500)
-+        autoCloseHandler?.postDelayed(autoCloseRunnable!!, 8000)
++        autoCloseHandler?.postDelayed(autoCloseRunnable!!, durationMs)
      }
  
      fun close() {
@@ -5927,7 +5979,7 @@ index fa4ed51..0000000
 -toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/d76df094a9cbbabd3b08251f9e61444a/redirect
 -toolchainVersion=25
 diff --git a/android/version.properties b/android/version.properties
-index f068de3..ab3ea1b 100644
+index f068de3..03a9574 100644
 --- a/android/version.properties
 +++ b/android/version.properties
 @@ -2,4 +2,4 @@ major=2
@@ -5935,4 +5987,4 @@ index f068de3..ab3ea1b 100644
  patch=0
  stage=alpha
 -build=4
-+build=62
++build=63
